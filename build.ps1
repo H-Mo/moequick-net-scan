@@ -445,7 +445,7 @@ function New-PortableReleaseZip {
     if (Test-Path $stageRoot) { Remove-Item $stageRoot -Recurse -Force }
     New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
 
-    foreach ($name in @('MQNetScan.exe', 'MQNetScan.exe.config')) {
+    foreach ($name in @('MQNetScan.exe', 'MQNetScan.exe.config', 'mac-vendors.dat')) {
         $source = Join-Path $OutDir $name
         if (-not (Test-Path $source)) { throw "发布文件缺失：$source" }
         Copy-Item $source $packageDir -Force
@@ -463,7 +463,7 @@ function New-PortableReleaseZip {
     $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
         $entries = @($archive.Entries | ForEach-Object { $_.FullName })
-        $allowed = @('MQNetScan.exe', 'MQNetScan.exe.config', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
+        $allowed = @('MQNetScan.exe', 'MQNetScan.exe.config', 'mac-vendors.dat', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
         $unexpected = @($entries | Where-Object { $allowed -notcontains $_ })
         $missing = @($allowed | Where-Object { $entries -notcontains $_ })
         if ($unexpected.Count -gt 0 -or $missing.Count -gt 0) {

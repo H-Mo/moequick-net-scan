@@ -100,6 +100,11 @@ namespace MQNetScan.Infrastructure
                 string vendor;
                 if (_entries.TryGetValue(normalized.Substring(0, length), out vendor)) { return vendor; }
             }
+            // Supplemental project hint for the commonly used QEMU/KVM default MAC block.
+            if (normalized.StartsWith("525400", StringComparison.OrdinalIgnoreCase))
+            {
+                return "QEMU/KVM virtual NIC";
+            }
             return "";
         }
 

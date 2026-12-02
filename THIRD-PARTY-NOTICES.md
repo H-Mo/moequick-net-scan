@@ -17,4 +17,6 @@
 - Wireshark 官方源码仓库：<https://gitlab.com/wireshark/wireshark>。
 - Wireshark 官方用户指南，配置文件中的 `manuf` 格式及数据来源说明：<https://www.wireshark.org/docs/wsug_html_chunked/ChAppFilesConfigurationSection.html>（`manuf` 小节）。该指南说明此格式将 MAC 地址前缀映射为厂商名称，并提及 IEEE Registration Authority 数据及 `tshark -G manuf` 导出方式；这些技术说明本身不构成数据再分发授权。
 
+程序另维护少量明确标注为项目补充的地址提示（当前包括 `52:54:00` → `QEMU/KVM virtual NIC`），该提示用于说明常见虚拟化 MAC 前缀，不代表 Wireshark 数据库中的厂商登记记录。
+
 本说明不代替任何第三方的许可条款，也不作出 Wireshark `manuf` 或其上游数据采用某一特定许可证的断言。未来若实际引入第三方数据，应针对所采用的具体来源、版本和分发方式更新本说明。

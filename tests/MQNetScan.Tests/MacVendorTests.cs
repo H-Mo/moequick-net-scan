@@ -23,6 +23,8 @@ namespace MQNetScan.Tests
                 TestRunner.AssertEqual("Short28", lookup.Find("0011223ABCDE"), "28 位优先");
                 TestRunner.AssertEqual("Short24", lookup.Find("00:11:22:99:AA:BB"), "24 位与首次重复记录");
                 TestRunner.AssertEqual("", lookup.Find("AA:BB:CC:00:00:00"), "未命中回退条件");
+                TestRunner.AssertEqual("QEMU/KVM virtual NIC", lookup.Find("52:54:00:12:34:56"),
+                    "Wireshark库未列出时项目补充识别QEMU/KVM前缀");
                 TestRunner.AssertEqual("", lookup.Find("invalid"), "非法 MAC 无匹配");
                 TestRunner.AssertEqual("", MacVendorLookup.Load(path + ".missing").Find("001122334455"), "缺库不影响运行");
                 File.WriteAllBytes(path, new byte[] { 0xFF, 0xFF, 0xFF });
