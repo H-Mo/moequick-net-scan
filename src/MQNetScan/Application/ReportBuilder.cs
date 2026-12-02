@@ -145,7 +145,7 @@ namespace MQNetScan.Application
             }
 
             // 列宽：编号、IP、名称、MAC、厂商、端口、类别、可信度、依据。
-            sb.AppendLine("编号  IP 地址          设备名称          MAC 地址            厂商前缀    开放端口              设备类别    可信度  识别依据");
+            sb.AppendLine("编号  IP 地址          设备名称          MAC 地址            厂商        开放端口              设备类别    可信度  识别依据");
             sb.AppendLine("----  ---------------  ----------------  ------------------  ----------  --------------------  ----------  ------  ------------------------------");
 
             for (int i = 0; i < input.Hosts.Count; i++)
@@ -156,7 +156,7 @@ namespace MQNetScan.Application
                 string ip = PadRight(Safe(h.IpText), 15);
                 string deviceName = PadRight(Truncate(Safe(h.DeviceName), 16), 16);
                 string mac = PadRight(Truncate(Safe(h.MacAddress), 18), 18);
-                string oui = PadRight(Truncate(Safe(h.OuiPrefix), 10), 10);
+                string oui = PadRight(Safe(h.VendorDisplay), 10);
                 string ports = PadRight(Truncate(Safe(h.OpenPortsText), 20), 20);
                 string role = Safe(h.Role);
                 string confidence = ConfidenceText(h.Confidence);

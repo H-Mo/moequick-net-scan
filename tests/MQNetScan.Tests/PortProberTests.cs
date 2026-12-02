@@ -34,13 +34,14 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S7-1] 角色优先级（PRD FR-2.3，内置固定）");
-            TestRunner.BeginCase("本地服务器 > Windows 电脑 > 打印机 > 电子秤 > 安卓POS > 网络设备 > 未知");
+            TestRunner.BeginCase("本地服务器 > Windows 电脑 > 打印机 > 电子秤 > 安卓 > 考勤机 > 网络设备 > 未知");
 
             int pServer = RolePriority.GetPriority(RolePriority.RoleLocalServer);
             int pCashier = RolePriority.GetPriority(RolePriority.RoleCashierPc);
             int pPrinter = RolePriority.GetPriority(RolePriority.RolePrinter);
             int pScale = RolePriority.GetPriority(RolePriority.RoleScale);
             int pPos = RolePriority.GetPriority(RolePriority.RoleAndroidPos);
+            int pAttendance = RolePriority.GetPriority(RolePriority.RoleAttendance);
             int pNet = RolePriority.GetPriority(RolePriority.RoleNetworkDevice);
             int pUnknown = RolePriority.GetPriority(RolePriority.RoleUnknown);
 
@@ -48,7 +49,8 @@ namespace MQNetScan.Tests
             TestRunner.AssertTrue(pCashier < pPrinter, "Windows 电脑 优先于 打印机");
             TestRunner.AssertTrue(pPrinter < pScale, "打印机 优先于 电子秤");
             TestRunner.AssertTrue(pScale < pPos, "电子秤 优先于 安卓设备");
-            TestRunner.AssertTrue(pPos < pNet, "安卓设备 优先于 网络设备");
+            TestRunner.AssertTrue(pPos < pAttendance, "安卓设备优先于考勤机");
+            TestRunner.AssertTrue(pAttendance < pNet, "考勤机优先于网络设备");
             TestRunner.AssertTrue(pNet < pUnknown, "网络设备 优先于 未知");
 
             // 自定义角色排在内置之后
@@ -97,6 +99,9 @@ namespace MQNetScan.Tests
                 RoleResolver.Resolve(new int[] { 3001, 4001, 5001 }, rules), "电子秤三端口 → 电子秤");
             TestRunner.AssertEqual("电子秤",
                 RoleResolver.Resolve(new int[] { 5001 }, rules), "5001 → 电子秤");
+
+            TestRunner.AssertEqual("考勤机", RoleResolver.Resolve(new int[] { 4370 }, rules), "4370 → 考勤机");
+            TestRunner.AssertEqual(RolePriority.Attendance, RolePriority.GetPriority("考勤机"), "考勤机优先级属于内置角色");
 
             // 5555 → 安卓设备
             TestRunner.AssertEqual("安卓设备",

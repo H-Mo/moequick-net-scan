@@ -86,7 +86,7 @@ namespace MQNetScan.Presentation.Common
             item.SubItems.Add(record.IpText);
             item.SubItems.Add(string.IsNullOrEmpty(record.DeviceName) ? "—" : record.DeviceName);
             item.SubItems.Add(string.IsNullOrEmpty(record.MacAddress) ? "—" : record.MacAddress);
-            item.SubItems.Add(string.IsNullOrEmpty(record.MacAddress) ? "—" : record.OuiPrefix);
+            item.SubItems.Add(record.VendorDisplay);
             item.SubItems.Add(record.OpenPortsText);
             item.SubItems.Add(record.Role);
             item.SubItems.Add(GetConfidenceText(record.Confidence));

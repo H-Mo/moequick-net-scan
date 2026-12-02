@@ -303,7 +303,7 @@ function Test-OutputArtifacts {
     # 允许的产物：exe、配置文件说明、pdb（仅非 Release）、运行期生成的 ini
     # 注意 MQNetScan.ini 是程序首次运行时在 exe 同级生成的（PRD FR-4.3.2），
     # 若开发期间从输出目录启动过程序，它会出现在这里，属正常现象。
-    $allowed = @('MQNetScan.exe', 'MQNetScan.exe.config', 'MQNetScan.pdb', 'MQNetScan.ini')
+    $allowed = @('MQNetScan.exe', 'MQNetScan.exe.config', 'MQNetScan.pdb', 'MQNetScan.ini', 'mac-vendors.dat', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
     $unexpected = Get-ChildItem $OutDir -File |
         Where-Object { $_.Extension -ne '.zip' } |
         Where-Object { $allowed -notcontains $_.Name } |
@@ -437,7 +437,7 @@ function New-PortableReleaseZip {
     if (-not $PackageZip) { return }
     if ($Configuration -ne 'Release') { throw '-PackageZip 只能与 -Configuration Release 一起使用' }
 
-    $packageName = 'MQNetScan-v1.4.0'
+    $packageName = 'MQNetScan-v1.5.0'
     $stageRoot = Join-Path $Root 'build\package-stage'
     $packageDir = Join-Path $stageRoot $packageName
     $zipPath = Join-Path $OutDir ("{0}.zip" -f $packageName)
@@ -451,6 +451,10 @@ function New-PortableReleaseZip {
         Copy-Item $source $packageDir -Force
     }
 
+    foreach ($notice in @('LICENSE', 'THIRD-PARTY-NOTICES.md')) {
+        Copy-Item (Join-Path $Root $notice) $packageDir -Force -ErrorAction Stop
+    }
+
     if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
     Compress-Archive -Path (Join-Path $packageDir '*') -DestinationPath $zipPath -CompressionLevel Optimal
 
@@ -459,7 +463,7 @@ function New-PortableReleaseZip {
     $archive = [System.IO.Compression.ZipFile]::OpenRead($zipPath)
     try {
         $entries = @($archive.Entries | ForEach-Object { $_.FullName })
-        $allowed = @('MQNetScan.exe', 'MQNetScan.exe.config')
+        $allowed = @('MQNetScan.exe', 'MQNetScan.exe.config', 'LICENSE', 'THIRD-PARTY-NOTICES.md')
         $unexpected = @($entries | Where-Object { $allowed -notcontains $_ })
         $missing = @($allowed | Where-Object { $entries -notcontains $_ })
         if ($unexpected.Count -gt 0 -or $missing.Count -gt 0) {
@@ -469,7 +473,7 @@ function New-PortableReleaseZip {
     }
     finally { $archive.Dispose() }
 
-    Write-Ok ("Portable release ZIP created: {0} ({1:N0} KB; exe + config only)" -f $zip.FullName, ($zip.Length / 1KB))
+    Write-Ok ("Portable release ZIP created: {0} ({1:N0} KB; exe + config + license notices)" -f $zip.FullName, ($zip.Length / 1KB))
     Remove-Item $stageRoot -Recurse -Force
 }
 
@@ -479,7 +483,7 @@ function New-PortableReleaseZip {
 $startTime = Get-Date
 
 if ($Configuration -eq 'Release' -and $PackageZip) {
-    $stalePackage = Join-Path $Root 'build\Release\MQNetScan-v1.4.0.zip'
+    $stalePackage = Join-Path $Root 'build\Release\MQNetScan-v1.5.0.zip'
     if (Test-Path $stalePackage) { Remove-Item $stalePackage -Force }
 }
 

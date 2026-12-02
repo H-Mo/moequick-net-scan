@@ -74,6 +74,7 @@ namespace MQNetScan.Engine.Contracts
         public const int WindowsPc = 20;        // Windows 电脑（445/3389/135）
         public const int Printer = 30;          // 打印机（9100/515/631）
         public const int Scale = 40;            // 电子秤（3001/4001/5001）
+        public const int Attendance = 60;       // 考勤机（4370）
         public const int AndroidDevice = 50;    // 安卓设备（5555）
         public const int NetworkDevice = 80;    // 网络设备（仅 80/443）
         public const int Custom = 90;           // 用户自定义角色（排在内置之后）
@@ -85,6 +86,7 @@ namespace MQNetScan.Engine.Contracts
         public const string RoleCashierPc = RoleWindowsPc; // 兼容旧代码
         public const string RolePrinter = "打印机";
         public const string RoleScale = "电子秤";
+        public const string RoleAttendance = "考勤机";
         public const string RoleAndroidDevice = "安卓设备";
         public const string RoleAppleDevice = "iPhone / iPad";
         public const string RoleDisplayDevice = "电视 / 显示设备";
@@ -108,6 +110,7 @@ namespace MQNetScan.Engine.Contracts
             if (r == RolePrinter) { return Printer; }
             if (r == RoleScale) { return Scale; }
             if (r == RoleAndroidDevice) { return AndroidDevice; }
+            if (r == RoleAttendance) { return Attendance; }
             if (r == RoleNetworkDevice) { return NetworkDevice; }
             if (r == RoleUnknown) { return Unknown; }
 
@@ -140,6 +143,7 @@ namespace MQNetScan.Engine.Contracts
                 RolePrinter,
                 RoleScale,
                 RoleAndroidDevice,
+                RoleAttendance,
                 RoleNetworkDevice
             };
         }

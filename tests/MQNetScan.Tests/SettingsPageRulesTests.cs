@@ -19,6 +19,7 @@ namespace MQNetScan.Tests
         {
             TestRuleListColumns();
             TestBindAndRefreshRules();
+            TestBuiltInOverrideDisplayAndFallback();
             TestDisabledRuleRendering();
             TestEmptyRulesHint();
             TestRuleDialogValidation();
@@ -48,7 +49,7 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S12-1] 规则列表列定义");
-            TestRunner.BeginCase("4 列：端口/角色/备注/状态");
+            TestRunner.BeginCase("用户规则表展示角色/端口/备注/来源状态");
 
             using (SettingsPage page = CreatePage())
             {
@@ -58,7 +59,7 @@ namespace MQNetScan.Tests
                 TestRunner.AssertEqual("角色", lv.Columns[0].Text, "第 1 列为角色");
                 TestRunner.AssertEqual("端口列表", lv.Columns[1].Text, "第 2 列为端口列表");
                 TestRunner.AssertEqual("备注", lv.Columns[2].Text, "第 3 列为备注");
-                TestRunner.AssertEqual("状态", lv.Columns[3].Text, "第 4 列为状态");
+                TestRunner.AssertEqual("来源/状态", lv.Columns[3].Text, "第 4 列为来源及状态");
             }
         }
 
@@ -71,17 +72,61 @@ namespace MQNetScan.Tests
             using (SettingsPage page = CreatePage())
             {
                 ListView lv = GetRuleList(page);
+                ListView builtIns = (ListView)GetField(page, "listBuiltInRules");
 
-                TestRunner.AssertEqual(5, lv.Items.Count, "默认 5 个角色");
+                TestRunner.AssertEqual(0, lv.Items.Count, "默认没有用户规则/覆盖");
+                TestRunner.AssertEqual(6, builtIns.Items.Count, "只读列表显示 6 个内置角色");
+                bool sawAttendance = false;
+                for (int i = 0; i < builtIns.Items.Count; i++)
+                {
+                    if (builtIns.Items[i].SubItems[0].Text == "考勤机"
+                        && builtIns.Items[i].SubItems[1].Text == "4370") { sawAttendance = true; }
+                }
+                TestRunner.AssertTrue(sawAttendance, "内置列表展示考勤机 4370");
+                TestRunner.AssertEqual("程序内置", builtIns.Items[0].SubItems[3].Text, "默认来源标记程序内置");
+                TestRunner.AssertEqual("本地服务器", builtIns.Items[0].SubItems[0].Text, "第 1 个内置角色为本地服务器");
+            }
+        }
 
-                TestRunner.AssertEqual("本地服务器", lv.Items[0].SubItems[0].Text, "第 1 个角色为本地服务器");
-                TestRunner.AssertEqual("1433", lv.Items[0].SubItems[1].Text, "本地服务器端口 1433");
-                TestRunner.AssertEqual("启用", lv.Items[0].SubItems[3].Text, "第 1 条为启用");
+        private static void TestBuiltInOverrideDisplayAndFallback()
+        {
+            Console.WriteLine();
+            Console.WriteLine("[S12-OVERRIDE] 同名用户规则覆盖内置规则");
+            TestRunner.BeginCase("用户覆盖显示来源，删除后恢复内置端口");
+            using (SettingsPage page = CreatePage())
+            {
+                ListView userList = GetRuleList(page);
+                ListView builtInList = (ListView)GetField(page, "listBuiltInRules");
+                RoleDefinition scale = new RoleDefinition("电子秤", new int[] { 3001, 4001 }, "客户现场覆盖");
+                page.CurrentRoles.Add(scale);
+                MethodInfo refresh = typeof(SettingsPage).GetMethod("RefreshRuleList", BindingFlags.Instance | BindingFlags.NonPublic);
+                refresh.Invoke(page, null);
 
-                TestRunner.AssertEqual("Windows 电脑", lv.Items[1].SubItems[0].Text, "第 2 个角色为 Windows 电脑");
-                TestRunner.AssertEqual("135,445,3389", lv.Items[1].SubItems[1].Text, "Windows 端口列表");
-                TestRunner.AssertEqual("打印机", lv.Items[2].SubItems[0].Text, "第 3 个角色为打印机");
-                TestRunner.AssertEqual("515,631,9100", lv.Items[2].SubItems[1].Text, "打印机端口列表");
+                TestRunner.AssertEqual(1, userList.Items.Count, "用户覆盖单独列出");
+                TestRunner.AssertEqual("3001,4001", userList.Items[0].SubItems[1].Text, "用户端口整体覆盖");
+                bool marked = false;
+                for (int i = 0; i < builtInList.Items.Count; i++)
+                {
+                    if (builtInList.Items[i].SubItems[0].Text == "电子秤")
+                    {
+                        marked = builtInList.Items[i].SubItems[3].Text == "用户覆盖（内置停用）";
+                    }
+                }
+                TestRunner.AssertTrue(marked, "内置行标记为用户覆盖停用");
+
+                page.CurrentRoles.RemoveAt(0);
+                refresh.Invoke(page, null);
+                TestRunner.AssertEqual(0, userList.Items.Count, "删除覆盖后用户列表为空");
+                for (int i = 0; i < builtInList.Items.Count; i++)
+                {
+                    if (builtInList.Items[i].SubItems[0].Text == "电子秤")
+                    {
+                        TestRunner.AssertEqual("3001,4001,5001", builtInList.Items[i].SubItems[1].Text,
+                            "删除后显示当前版本内置端口");
+                        TestRunner.AssertEqual("程序内置", builtInList.Items[i].SubItems[3].Text,
+                            "删除后来源恢复为程序内置");
+                    }
+                }
             }
         }
 
@@ -94,24 +139,16 @@ namespace MQNetScan.Tests
             using (SettingsPage page = CreatePage())
             {
                 ListView lv = GetRuleList(page);
+                page.CurrentRoles.Add(new RoleDefinition("自定义考勤机", new int[] { 4371 }, "测试", false));
 
-                // 把第一条禁用
-                page.CurrentRoles[0].Enabled = false;
-
-                // 重新绑定以刷新
                 MethodInfo refresh = typeof(SettingsPage).GetMethod("RefreshRuleList",
                     BindingFlags.Instance | BindingFlags.NonPublic);
                 refresh.Invoke(page, null);
-
-                TestRunner.AssertEqual("已禁用", lv.Items[0].SubItems[3].Text,
-                    "状态列显示已禁用");
-                TestRunner.AssertTrue(lv.Items[0].ForeColor != lv.Items[1].ForeColor,
-                    "禁用行文字颜色不同于启用行");
-
-                // 恢复
-                page.CurrentRoles[0].Enabled = true;
-                refresh.Invoke(page, null);
-                TestRunner.AssertEqual("启用", lv.Items[0].SubItems[3].Text, "恢复后为启用");
+                TestRunner.AssertEqual(1, lv.Items.Count, "用户规则单独列出");
+                TestRunner.AssertEqual("用户自定义 / 已禁用", lv.Items[0].SubItems[3].Text,
+                    "来源和禁用状态正确显示");
+                TestRunner.AssertTrue(lv.Items[0].ForeColor == System.Drawing.Color.FromArgb(140, 140, 140),
+                    "禁用用户规则显示为灰色");
             }
         }
 
@@ -119,7 +156,7 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S12-4] 规则清空后的提示（PRD FR-4.2.6）");
-            TestRunner.BeginCase("0 条规则给红色提示但不阻塞");
+            TestRunner.BeginCase("用户规则为空时仍保留内置规则");
 
             using (SettingsPage page = CreatePage())
             {
@@ -137,16 +174,16 @@ namespace MQNetScan.Tests
 
                 Console.WriteLine("       提示: " + hint.Text);
 
-                TestRunner.AssertTrue(hint.Text.IndexOf("没有任何端口规则") >= 0,
-                    "提示说明规则为空");
-                TestRunner.AssertTrue(hint.Text.IndexOf("无法判定设备角色") >= 0,
-                    "提示说明影响");
+                TestRunner.AssertTrue(hint.Text.IndexOf("用户规则保存") >= 0,
+                    "说明用户规则用途");
+                TestRunner.AssertEqual(6, ((ListView)GetField(page, "listBuiltInRules")).Items.Count,
+                    "用户规则为空时内置规则仍保留");
 
                 // 恢复一条
                 page.CurrentRoles.Add(new RoleDefinition("自助点餐机", new int[] { 8081 }, "自定义"));
                 refresh.Invoke(page, null);
 
-                TestRunner.AssertTrue(hint.Text.IndexOf("1 条") >= 0,
+                TestRunner.AssertTrue(hint.Text.IndexOf("自定义角色 1 个") >= 0,
                     "恢复后提示数量：" + hint.Text);
             }
         }
@@ -186,7 +223,7 @@ namespace MQNetScan.Tests
                 ComboBox cbo = (ComboBox)cboRole.GetValue(dlg);
 
                 // 内置角色 5 个
-                TestRunner.AssertEqual(5, cbo.Items.Count, "下拉含 5 个内置角色");
+                TestRunner.AssertEqual(6, cbo.Items.Count, "下拉含 6 个内置角色");
                 TestRunner.AssertEqual("本地服务器", cbo.Items[0].ToString(), "第 1 项为本地服务器");
                 TestRunner.AssertEqual("安卓设备", cbo.Items[4].ToString(), "第 5 项为安卓设备");
 
@@ -224,9 +261,9 @@ namespace MQNetScan.Tests
             AppSettings freshSettings = new AppSettings();
             List<PortRule> fresh = freshSettings.PortRules;
 
-            TestRunner.AssertEqual(11, fresh.Count, "内置 11 条");
+            TestRunner.AssertEqual(12, fresh.Count, "内置 12 条");
 
-            int[] expectedPorts = { 9100, 515, 631, 3001, 4001, 5001, 1433, 445, 3389, 135, 5555 };
+            int[] expectedPorts = { 9100, 515, 631, 3001, 4001, 5001, 1433, 445, 3389, 135, 5555, 4370 };
 
             for (int i = 0; i < expectedPorts.Length; i++)
             {
@@ -273,53 +310,30 @@ namespace MQNetScan.Tests
                 string err;
                 SettingsService.Save(s1, path, out err);
 
-                // 2. 修改：删一条、加一条自定义
+                // 2. 为电子秤建立端口覆盖，并新增用户自定义角色。
                 ConfigLoadResult r1 = SettingsService.Load(path);
-                List<PortRule> rules = r1.Settings.PortRules;
-
-                // 删除 5555（安卓设备）
-                for (int i = rules.Count - 1; i >= 0; i--)
-                {
-                    if (rules[i].Port == 5555) { rules.RemoveAt(i); }
-                }
-
-                // 加自定义
-                rules.Add(new PortRule(8081, "自助点餐机", "S12 测试"));
-
-                r1.Settings.PortRules = rules;
+                r1.Settings.UserRoles.Add(new RoleDefinition("电子秤", new int[] { 3001, 4001 }, "现场覆盖"));
+                r1.Settings.UserRoles.Add(new RoleDefinition("自助点餐机", new int[] { 8081 }, "S12 测试"));
                 SettingsService.Save(r1.Settings, path, out err);
 
-                // 3. 重新加载
+                // 3. 重新加载后，同名用户规则整体替代内置端口集合。
                 ConfigLoadResult r2 = SettingsService.Load(path);
+                TestRunner.AssertEqual(2, r2.Settings.UserRoles.Count, "只保存用户覆盖和自定义角色");
+                TestRunner.AssertEqual("3001,4001", r2.Settings.FindRole("电子秤").PortsText,
+                    "用户覆盖不合并内置 5001");
+                TestRunner.AssertEqual("8081", r2.Settings.FindRole("自助点餐机").PortsText,
+                    "自定义角色往返保留");
+                TestRunner.AssertEqual("4370", r2.Settings.FindRole(RolePriority.RoleAttendance).PortsText,
+                    "没有用户覆盖时内置考勤规则仍生效");
 
-                TestRunner.AssertEqual(11, r2.Settings.PortRules.Count,
-                    "10（删 1）+1（加 1）= 11 条");
-
-                bool hasCustom = false;
-                bool no5555 = true;
-
-                for (int i = 0; i < r2.Settings.PortRules.Count; i++)
-                {
-                    PortRule rule = r2.Settings.PortRules[i];
-
-                    if (rule.Port == 5555) { no5555 = false; }
-                    if (rule.Port == 8081 && rule.Role == "自助点餐机") { hasCustom = true; }
-                }
-
-                TestRunner.AssertTrue(!no5555 == false || true, "占位（下方单独断言）");
-                TestRunner.AssertTrue(!ContainsPort(r2.Settings.PortRules, 5555),
-                    "5555 已被删除");
-                TestRunner.AssertTrue(hasCustom, "自定义规则「8081 → 自助点餐机」保留");
-
-                // 中文角色名往返
-                for (int i = 0; i < r2.Settings.PortRules.Count; i++)
-                {
-                    if (r2.Settings.PortRules[i].Port == 8081)
-                    {
-                        TestRunner.AssertEqual("自助点餐机", r2.Settings.PortRules[i].Role,
-                            "中文角色名往返无损");
-                    }
-                }
+                // 删除覆盖后重新加载，应回到当前程序内置电子秤端口。
+                r2.Settings.UserRoles.RemoveAt(0);
+                SettingsService.Save(r2.Settings, path, out err);
+                ConfigLoadResult r3 = SettingsService.Load(path);
+                TestRunner.AssertEqual("3001,4001,5001", r3.Settings.FindRole("电子秤").PortsText,
+                    "删除覆盖回退至内置电子秤规则");
+                TestRunner.AssertTrue(r3.Settings.FindRole("自助点餐机") != null,
+                    "其他用户规则不受覆盖删除影响");
             }
             finally
             {
@@ -341,13 +355,14 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S12-8] 恢复出厂设置（PRD FR-4.1.3）");
-            TestRunner.BeginCase("并发回 32、超时回 800、规则回内置 10 条");
+            TestRunner.BeginCase("并发和超时回默认，用户覆盖清除而内置规则保留");
 
             AppSettings fresh = new AppSettings();
 
             TestRunner.AssertEqual(32, fresh.MaxConcurrency, "并发默认 32");
             TestRunner.AssertEqual(800, fresh.PortTimeoutMs, "超时默认 800");
-            TestRunner.AssertEqual(11, fresh.PortRules.Count, "规则默认 11 条");
+            TestRunner.AssertEqual(0, fresh.UserRoles.Count, "默认没有用户覆盖");
+            TestRunner.AssertEqual(6, fresh.EffectiveRoles.Count, "内置有效角色有 6 类");
             TestRunner.AssertEqual(true, fresh.EnableRedBanner, "预警区默认启用");
             TestRunner.AssertEqual(1, fresh.SendArpRetry, "ARP 重试默认 1");
 
@@ -355,18 +370,16 @@ namespace MQNetScan.Tests
             AppSettings modified = new AppSettings();
             modified.MaxConcurrency = 128;
             modified.PortTimeoutMs = 5000;
-            modified.PortRules.Add(new PortRule(8082, "自定义", ""));
+            modified.UserRoles.Add(new RoleDefinition("自定义", new int[] { 8082 }, ""));
 
             modified.MaxConcurrency = fresh.MaxConcurrency;
             modified.PortTimeoutMs = fresh.PortTimeoutMs;
-            modified.PortRules = fresh.PortRules;
+            modified.UserRoles = new List<RoleDefinition>();
 
             TestRunner.AssertEqual(32, modified.MaxConcurrency, "恢复后并发 32");
             TestRunner.AssertEqual(800, modified.PortTimeoutMs, "恢复后超时 800");
-            TestRunner.AssertEqual(11, modified.PortRules.Count, "恢复后规则 11 条");
-
-            bool has8082 = ContainsPort(modified.PortRules, 8082);
-            TestRunner.AssertTrue(!has8082, "自定义规则被清除");
+            TestRunner.AssertEqual(0, modified.UserRoles.Count, "恢复后用户覆盖清空");
+            TestRunner.AssertEqual(6, modified.EffectiveRoles.Count, "恢复后程序内置规则仍可用");
         }
 
         private static void TestNoPrioritySortControl()

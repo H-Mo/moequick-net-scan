@@ -79,6 +79,7 @@
     <Compile Include="SettingsUpdateTests.cs" />
     <Compile Include="DeviceNameResolverTests.cs" />
     <Compile Include="LocalMachineInfoTests.cs" />
+    <Compile Include="MacVendorTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

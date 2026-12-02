@@ -89,6 +89,7 @@
     <Compile Include="Engine\ScanStateMachine.cs" />
     <Compile Include="Infrastructure\IniConfigStore.cs" />
     <Compile Include="Infrastructure\IniSchema.cs" />
+    <Compile Include="Infrastructure\MacVendorLookup.cs" />
     <Compile Include="Infrastructure\NativeMethods.cs" />
     <Compile Include="Infrastructure\NetworkAdapterService.cs" />
     <Compile Include="Infrastructure\PortRule.cs" />

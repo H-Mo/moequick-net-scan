@@ -30,6 +30,7 @@ namespace MQNetScan.Tests
                 TestSaasDomainMigration();
                 TestScaleDefaultPortMigration();
                 TestReportedScalePortMigration();
+                TestAttendanceRoleMigration();
                 TestInvalidValuesFallback();
                 TestBrokenFileDoesNotThrow();
                 TestReadOnlyDirectory();
@@ -67,7 +68,7 @@ namespace MQNetScan.Tests
             TestRunner.AssertEqual(false, result.FileExisted, "FileExisted 为 false");
             TestRunner.AssertEqual(IniSchema.DefaultMaxConcurrency, result.Settings.MaxConcurrency, "并发数为默认 32");
             TestRunner.AssertEqual(IniSchema.DefaultPortTimeoutMs, result.Settings.PortTimeoutMs, "超时为默认 800");
-            TestRunner.AssertEqual(11, result.Settings.PortRules.Count, "端口规则为内置 11 条");
+            TestRunner.AssertEqual(12, result.Settings.PortRules.Count, "端口规则为内置 12 条");
 
             // 保存后应真实生成文件
             string error;
@@ -166,29 +167,29 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[SCALE-MIGRATION] 电子秤默认端口更新");
-            TestRunner.BeginCase("旧默认补入 5001，自定义角色保持不变");
+            TestRunner.BeginCase("默认规则镜像回退当前内置值，用户端口覆盖保持原样");
 
             string oldPath = NewPath("old-scale-default.ini");
             string oldIni = "[Role.1]\r\nName=电子秤\r\nPorts=3001,4001\r\nComment=计价秤 / 条码秤通讯\r\nEnabled=true\r\n";
             File.WriteAllText(oldPath, oldIni, new UTF8Encoding(false));
             ConfigLoadResult oldResult = SettingsService.Load(oldPath);
-            RoleDefinition migrated = oldResult.Settings.FindRole("电子秤");
-            TestRunner.AssertTrue(migrated != null, "找到旧电子秤规则");
-            if (migrated != null)
+            RoleDefinition effectiveDefault = oldResult.Settings.FindRole("电子秤");
+            TestRunner.AssertTrue(effectiveDefault != null, "找到内置电子秤规则");
+            if (effectiveDefault != null)
             {
-                TestRunner.AssertEqual("3001,4001,5001", migrated.PortsText, "旧默认规则增加 5001");
+                TestRunner.AssertEqual("3001,4001,5001", effectiveDefault.PortsText, "默认镜像采用当前程序端口");
             }
-            TestRunner.AssertTrue(Contains(oldResult.Warnings, "5001"), "提示规则已更新");
+            TestRunner.AssertEqual(0, oldResult.Settings.UserRoles.Count, "内置镜像不转为用户覆盖");
 
             string customPath = NewPath("custom-scale-ports.ini");
             string customIni = "[Role.1]\r\nName=电子秤\r\nPorts=3001,4001,8000\r\nComment=现场自定义\r\nEnabled=true\r\n";
             File.WriteAllText(customPath, customIni, new UTF8Encoding(false));
             ConfigLoadResult customResult = SettingsService.Load(customPath);
             RoleDefinition custom = customResult.Settings.FindRole("电子秤");
-            TestRunner.AssertTrue(custom != null, "找到自定义电子秤规则");
+            TestRunner.AssertTrue(custom != null, "找到电子秤覆盖规则");
             if (custom != null)
             {
-                TestRunner.AssertEqual("3001,4001,8000", custom.PortsText, "不覆盖用户自定义端口");
+                TestRunner.AssertEqual("3001,4001,8000", custom.PortsText, "精确保留用户覆盖端口");
             }
         }
 
@@ -196,7 +197,7 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[SCALE-MIGRATION-OLD] 迁移现场旧电子秤规则");
-            TestRunner.BeginCase("3001、4000、5000、6000 自动迁移至指定三端口");
+            TestRunner.BeginCase("不符合内置定义的现场端口保留为用户覆盖");
             string path = NewPath("reported-old-scale.ini");
             string ini = "[Role.1]\r\nName=电子秤\r\nPorts=3001,4000,5000,6000\r\nComment=计价秤\r\nEnabled=true\r\n";
             File.WriteAllText(path, ini, new UTF8Encoding(false));
@@ -206,9 +207,48 @@ namespace MQNetScan.Tests
             TestRunner.AssertTrue(scale != null, "找到电子秤规则");
             if (scale != null)
             {
-                TestRunner.AssertEqual("3001,4001,5001", scale.PortsText, "迁移成目标端口组合");
+                TestRunner.AssertEqual("3001,4000,5000,6000", scale.PortsText, "保留非内置用户端口集合");
             }
-            TestRunner.AssertTrue(Contains(result.Warnings, "默认端口已更新"), "记录迁移警告供启动写回");
+            TestRunner.AssertTrue(Contains(result.Warnings, "旧版 Role 规则迁移"), "记录迁移警告供启动写回");
+        }
+
+        private static void TestAttendanceRoleMigration()
+        {
+            Console.WriteLine();
+            Console.WriteLine("[ATTENDANCE-MIGRATION] 添加默认考勤机角色");
+            TestRunner.BeginCase("完整旧内置集合自动增加 4370，用户规则不改写");
+            string oldPath = NewPath("old-built-in-roles.ini");
+            List<RoleDefinition> oldRoles = IniSchema.CreateDefaultRoles();
+            StringBuilder oldIni = new StringBuilder();
+            for (int i = 0; i < oldRoles.Count; i++)
+            {
+                if (oldRoles[i].Name == RolePriority.RoleAttendance) { continue; }
+                oldIni.Append("[Role.").Append(i + 1).Append("]\r\n");
+                oldIni.Append("Name=").Append(oldRoles[i].Name).Append("\r\n");
+                oldIni.Append("Ports=").Append(oldRoles[i].PortsText).Append("\r\n");
+                oldIni.Append("Comment=").Append(oldRoles[i].Comment).Append("\r\n");
+                oldIni.Append("Enabled=true\r\n");
+            }
+            File.WriteAllText(oldPath, oldIni.ToString(), new UTF8Encoding(false));
+            ConfigLoadResult migrated = SettingsService.Load(oldPath);
+            RoleDefinition attendance = migrated.Settings.FindRole(RolePriority.RoleAttendance);
+            TestRunner.AssertTrue(attendance != null, "有效规则使用当前内置考勤机");
+            if (attendance != null) { TestRunner.AssertEqual("4370", attendance.PortsText, "内置考勤端口为 4370"); }
+            TestRunner.AssertEqual(0, migrated.Settings.UserRoles.Count, "旧内置镜像不迁成用户覆盖");
+            TestRunner.AssertTrue(Contains(migrated.Warnings, "迁移为用户覆盖/自定义规则"), "旧格式提示需保存迁移");
+
+            string customPath = NewPath("custom-role-collection.ini");
+            AppSettings customSettings = new AppSettings();
+            customSettings.UserRoles.Add(new RoleDefinition("电子秤", new int[] { 9001 }, "自定义", true));
+            string error;
+            SettingsService.Save(customSettings, customPath, out error);
+            ConfigLoadResult custom = SettingsService.Load(customPath);
+            TestRunner.AssertTrue(custom.Settings.FindUserRole("电子秤") != null,
+                "自定义同名规则保留为用户覆盖");
+            TestRunner.AssertEqual("9001", custom.Settings.FindRole("电子秤").PortsText,
+                "用户覆盖整体取代内置端口");
+            TestRunner.AssertTrue(custom.Settings.FindUserRole(RolePriority.RoleAttendance) == null,
+                "新内置考勤机无需写用户配置");
         }
 
         private static bool Contains(IList<string> values, string text)
@@ -413,8 +453,8 @@ namespace MQNetScan.Tests
         private static void TestNoDuplicatePortsInSave()
         {
             Console.WriteLine();
-            Console.WriteLine("[S1-7] 规则减少后不残留孤儿节");
-            TestRunner.BeginCase("先 5 个角色后 2 个角色，文件内应只有 2 个 Role 节");
+            Console.WriteLine("[S1-7] 用户规则减少后不残留孤儿节");
+            TestRunner.BeginCase("先 5 个用户角色后 2 个，文件内只保存当前 2 个 UserRole 节");
 
             string path = NewPath("shrink.ini");
 
@@ -434,9 +474,10 @@ namespace MQNetScan.Tests
             SettingsService.Save(s, path, out error);
 
             string content = File.ReadAllText(path);
-            int sectionCount = CountOccurrences(content, "[Role.");
+            int sectionCount = CountOccurrences(content, "[UserRole.");
 
-            TestRunner.AssertEqual(2, sectionCount, "文件中只剩 2 个 Role 节");
+            TestRunner.AssertEqual(2, sectionCount, "文件中只剩 2 个 UserRole 节");
+            TestRunner.AssertEqual(0, CountOccurrences(content, "[Role."), "不写入内置 Role 镜像节");
         }
 
         private static void TestPortRuleValidation()
@@ -476,18 +517,25 @@ namespace MQNetScan.Tests
             TestRunner.BeginCase("重复端口、禁用项、空角色");
 
             AppSettings s = new AppSettings();
-            s.Roles = new List<RoleDefinition>();
-            s.Roles.Add(new RoleDefinition("打印机", new int[] { 9100 }, "", true));
-            s.Roles.Add(new RoleDefinition("打印机二", new int[] { 9100 }, "", true));
-            s.Roles.Add(new RoleDefinition("本地服务器", new int[] { 1433 }, "", true));
-            s.Roles.Add(new RoleDefinition("电子秤", new int[] { 5000 }, "", false));
-            s.Roles.Add(new RoleDefinition("", new int[] { 6000 }, "", true));
+            s.UserRoles.Add(new RoleDefinition("打印机", new int[] { 9100 }, "", true));
+            s.UserRoles.Add(new RoleDefinition("打印机二", new int[] { 9100 }, "", true));
+            s.UserRoles.Add(new RoleDefinition("本地服务器", new int[] { 1433 }, "", true));
+            s.UserRoles.Add(new RoleDefinition("电子秤", new int[] { 5000 }, "", false));
+            s.UserRoles.Add(new RoleDefinition("", new int[] { 6000 }, "", true));
 
             int[] ports = s.GetEnabledPorts();
 
-            TestRunner.AssertEqual(2, ports.Length, "只有 2 个有效端口");
-            TestRunner.AssertEqual(1433, ports[0], "升序第一个为 1433");
-            TestRunner.AssertEqual(9100, ports[1], "升序第二个为 9100");
+            TestRunner.AssertEqual(7, ports.Length, "内置有效规则加用户覆盖、去重、禁用过滤");
+            TestRunner.AssertEqual(135, ports[0], "内置 Windows 规则参与扫描");
+            TestRunner.AssertEqual(445, ports[1], "内置 Windows 端口保留");
+            TestRunner.AssertTrue(!ContainsPortNumber(ports, 5001), "禁用的用户电子秤覆盖整体替代内置端口");
+            TestRunner.AssertTrue(ContainsPortNumber(ports, 9100), "重复用户端口只扫描一次");
+        }
+
+        private static bool ContainsPortNumber(int[] ports, int expected)
+        {
+            for (int i = 0; i < ports.Length; i++) { if (ports[i] == expected) { return true; } }
+            return false;
         }
 
         private static void TestNormalizeRanges()

@@ -35,7 +35,7 @@ namespace MQNetScan.Presentation.Pages
         /// <summary>当前规则列表（供测试校验）。</summary>
         public IList<RoleDefinition> CurrentRoles
         {
-            get { return _settings == null ? null : _settings.Roles; }
+            get { return _settings == null ? null : _settings.UserRoles; }
         }
 
         // 兼容旧测试/调用方：展开为端口规则视图。
@@ -65,20 +65,25 @@ namespace MQNetScan.Presentation.Pages
         /// </summary>
         private void ConfigureRuleList()
         {
-            listRules.Columns.Clear();
-
-            AddRuleColumn("角色", 130);
-            AddRuleColumn("端口列表", 190);
-            AddRuleColumn("备注", 200);
-            AddRuleColumn("状态", 110);
+            ConfigureRuleColumns(listBuiltInRules);
+            ConfigureRuleColumns(listRules);
         }
 
-        private void AddRuleColumn(string text, int width)
+        private void ConfigureRuleColumns(ListView view)
+        {
+            view.Columns.Clear();
+            AddRuleColumn(view, "角色", 95);
+            AddRuleColumn(view, "端口列表", 135);
+            AddRuleColumn(view, "备注", 190);
+            AddRuleColumn(view, "来源/状态", 115);
+        }
+
+        private static void AddRuleColumn(ListView view, string text, int width)
         {
             ColumnHeader h = new ColumnHeader();
             h.Text = text;
             h.Width = width;
-            listRules.Columns.Add(h);
+            view.Columns.Add(h);
         }
 
         /// <summary>
@@ -195,32 +200,69 @@ namespace MQNetScan.Presentation.Pages
         private void RefreshRuleList()
         {
             listRules.BeginUpdate();
+            listBuiltInRules.BeginUpdate();
 
             try
             {
                 listRules.Items.Clear();
+                listBuiltInRules.Items.Clear();
 
-                if (_settings == null || _settings.Roles == null) { return; }
-
-                for (int i = 0; i < _settings.Roles.Count; i++)
+                if (_settings == null) { return; }
+                List<RoleDefinition> defaults = IniSchema.CreateDefaultRoles();
+                List<RoleDefinition> userRoles = _settings.UserRoles;
+                for (int i = 0; i < defaults.Count; i++)
                 {
-                    RoleDefinition r = _settings.Roles[i];
-                    ListViewItem item = new ListViewItem(r.Name);
-                    item.SubItems.Add(r.PortsText);
-                    item.SubItems.Add(r.Comment);
-                    item.SubItems.Add(r.Enabled ? "启用" : "已禁用");
+                    RoleDefinition role = defaults[i];
+                    bool overridden = FindUserRole(role.Name) != null;
+                    ListViewItem item = new ListViewItem(role.Name);
+                    item.SubItems.Add(role.PortsText);
+                    item.SubItems.Add(role.Comment);
+                    item.SubItems.Add(overridden ? "用户覆盖（内置停用）" : "程序内置");
+                    if (overridden) { item.ForeColor = Color.FromArgb(120, 120, 120); }
+                    listBuiltInRules.Items.Add(item);
+                }
 
-                    if (!r.Enabled) { item.ForeColor = Color.FromArgb(140, 140, 140); }
-                    else if (!r.IsUsable) { item.ForeColor = Color.Firebrick; item.SubItems[3].Text = "无有效端口"; }
+                if (userRoles == null) { return; }
+                for (int i = 0; i < userRoles.Count; i++)
+                {
+                    RoleDefinition role = userRoles[i];
+                    ListViewItem item = new ListViewItem(role.Name);
+                    item.SubItems.Add(role.PortsText);
+                    item.SubItems.Add(role.Comment);
+                    item.SubItems.Add(IsBuiltInRole(role.Name) ? "用户覆盖" : "用户自定义");
+                    if (!role.Enabled)
+                    {
+                        item.ForeColor = Color.FromArgb(140, 140, 140);
+                        item.SubItems[3].Text += " / 已禁用";
+                    }
+                    else if (!role.IsUsable) { item.ForeColor = Color.Firebrick; item.SubItems[3].Text += " / 无有效端口"; }
                     listRules.Items.Add(item);
                 }
             }
             finally
             {
+                listBuiltInRules.EndUpdate();
                 listRules.EndUpdate();
             }
 
             UpdateRulesHint();
+        }
+
+        private RoleDefinition FindUserRole(string name)
+        {
+            if (_settings == null || _settings.UserRoles == null) { return null; }
+            for (int i = 0; i < _settings.UserRoles.Count; i++)
+            {
+                if (_settings.UserRoles[i].Name == name) { return _settings.UserRoles[i]; }
+            }
+            return null;
+        }
+
+        private static bool IsBuiltInRole(string name)
+        {
+            string[] roles = RolePriority.GetBuiltInRoles();
+            for (int i = 0; i < roles.Length; i++) { if (roles[i] == name) { return true; } }
+            return false;
         }
 
         /// <summary>
@@ -228,32 +270,23 @@ namespace MQNetScan.Presentation.Pages
         /// </summary>
         private void UpdateRulesHint()
         {
-            int count = _settings == null || _settings.Roles == null ? 0 : _settings.Roles.Count;
+            int overrides = 0;
+            int custom = 0;
             int enabled = 0;
-            if (_settings != null && _settings.Roles != null)
+            if (_settings != null && _settings.UserRoles != null)
             {
-                for (int i = 0; i < _settings.Roles.Count; i++)
+                for (int i = 0; i < _settings.UserRoles.Count; i++)
                 {
-                    if (_settings.Roles[i].IsUsable) { enabled++; }
+                    RoleDefinition role = _settings.UserRoles[i];
+                    if (IsBuiltInRole(role.Name)) { overrides++; } else { custom++; }
+                    if (role.IsUsable) { enabled++; }
                 }
             }
-
-            if (count == 0)
-            {
-                lblRulesHint.Text = "⚠ 当前没有任何端口规则，扫描将无法判定设备角色。";
-                lblRulesHint.ForeColor = Color.Firebrick;
-            }
-            else if (enabled == 0)
-            {
-                lblRulesHint.Text = "⚠ 所有规则均被禁用，扫描将无法判定设备角色。";
-                lblRulesHint.ForeColor = Color.Firebrick;
-            }
-            else
-            {
-                lblRulesHint.Text = "共 " + count + " 条规则，其中 " + enabled
-                    + " 条启用。规则保存在 MQNetScan.ini，重启程序后仍然生效。";
-                lblRulesHint.ForeColor = Color.FromArgb(90, 90, 90);
-            }
+            lblRulesHint.Text = "程序内置规则随版本更新；用户规则保存于 MQNetScan.ini。"
+                + "同名用户覆盖按整组端口替代内置规则，不合并端口。"
+                + "当前用户覆盖 " + overrides + " 个内置角色，自定义角色 " + custom + " 个；可删除覆盖恢复内置规则。";
+            lblRulesHint.ForeColor = enabled == 0 && IniSchema.CreateDefaultRoles().Count == 0
+                ? Color.Firebrick : Color.FromArgb(90, 90, 90);
         }
 
         // -------------------------------------------------------------------
@@ -264,7 +297,8 @@ namespace MQNetScan.Presentation.Pages
             using (RoleDefinitionDialog dlg = new RoleDefinitionDialog(_settings, -1))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) { return; }
-                _settings.Roles.Add(dlg.Result);
+                if (_settings.UserRoles == null) { _settings.UserRoles = new List<RoleDefinition>(); }
+                _settings.UserRoles.Add(dlg.Result);
                 RefreshRuleList();
                 SaveRules(false);
             }
@@ -284,7 +318,7 @@ namespace MQNetScan.Presentation.Pages
             using (RoleDefinitionDialog dlg = new RoleDefinitionDialog(_settings, index))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) { return; }
-                _settings.Roles[index] = dlg.Result;
+                _settings.UserRoles[index] = dlg.Result;
                 RefreshRuleList();
                 SaveRules(false);
             }
@@ -307,7 +341,7 @@ namespace MQNetScan.Presentation.Pages
                 return;
             }
 
-            RoleDefinition role = _settings.Roles[index];
+            RoleDefinition role = _settings.UserRoles[index];
 
             DialogResult r = MessageBox.Show(this,
                 "确定删除角色「" + role.Name + "」（端口：" + role.PortsText + "）吗？",
@@ -318,7 +352,7 @@ namespace MQNetScan.Presentation.Pages
 
             if (r != DialogResult.Yes) { return; }
 
-            _settings.Roles.RemoveAt(index);
+            _settings.UserRoles.RemoveAt(index);
 
             RefreshRuleList();
             SaveRules(false);
@@ -327,15 +361,15 @@ namespace MQNetScan.Presentation.Pages
         private void OnRestoreRulesClick(object sender, EventArgs e)
         {
             DialogResult r = MessageBox.Show(this,
-                "将把角色定义恢复为内置默认的 5 类，自定义角色会丢失。\r\n\r\n是否继续？",
-                "恢复内置规则",
+                "将清除所有用户规则与内置角色覆盖。内置规则会恢复为当前程序版本的默认值。\r\n\r\n是否继续？",
+                "清除用户规则",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question,
                 MessageBoxDefaultButton.Button2);
 
             if (r != DialogResult.Yes) { return; }
 
-            _settings.Roles = IniSchema.CreateDefaultRoles();
+            _settings.UserRoles = new List<RoleDefinition>();
 
             RefreshRuleList();
             SaveRules(true);
@@ -386,7 +420,7 @@ namespace MQNetScan.Presentation.Pages
             DialogResult r = MessageBox.Show(this,
                 "恢复出厂设置将把以下内容全部重置为默认值：\r\n\r\n"
                 + "  · 并发数（32）与单端口超时（800ms）\r\n"
-                + "  · 角色定义（内置 5 类，自定义角色会丢失）\r\n"
+                + "  · 清除用户规则及内置角色覆盖（恢复当前程序默认规则）\r\n"
                 + "  · 其它配置项（自检目标、导出策略等）\r\n\r\n"
                 + "此操作不可撤销。是否继续？",
                 "恢复出厂设置",
@@ -410,7 +444,7 @@ namespace MQNetScan.Presentation.Pages
             _settings.LastProbeMode = fresh.LastProbeMode;
             _settings.PingTimeoutMs = fresh.PingTimeoutMs;
             _settings.PingRetry = fresh.PingRetry;
-            _settings.Roles = fresh.Roles;
+            _settings.UserRoles = new List<RoleDefinition>();
 
             // 回显控件
             _suppressEvents = true;
@@ -613,9 +647,9 @@ namespace MQNetScan.Presentation.Pages
             Button cancel = new Button(); cancel.Text = "取消"; cancel.Location = new Point(370, 215); cancel.Size = new Size(90, 28); cancel.DialogResult = DialogResult.Cancel;
             Controls.AddRange(new Control[] { n, _name, p, _ports, ph, c, _comment, _enabled, _error, ok, cancel });
             AcceptButton = ok; CancelButton = cancel;
-            if (index >= 0 && settings != null && settings.Roles != null && index < settings.Roles.Count)
+            if (index >= 0 && settings != null && settings.UserRoles != null && index < settings.UserRoles.Count)
             {
-                RoleDefinition r = settings.Roles[index]; _name.Text = r.Name; _ports.Text = r.PortsText; _comment.Text = r.Comment; _enabled.Checked = r.Enabled;
+                RoleDefinition r = settings.UserRoles[index]; _name.Text = r.Name; _ports.Text = r.PortsText; _comment.Text = r.Comment; _enabled.Checked = r.Enabled;
             }
         }
 
@@ -627,7 +661,7 @@ namespace MQNetScan.Presentation.Pages
             if (ports.Length == 0) { _error.Text = "至少配置一个合法端口。"; return; }
             if (ignored.Length > 0) { _error.Text = "非法端口：" + ignored; return; }
             RoleDefinition candidate = new RoleDefinition(name, ports, _comment.Text.Trim(), _enabled.Checked);
-            string error = SettingsService.ValidateRole(candidate, _settings.Roles, _index);
+            string error = SettingsService.ValidateRole(candidate, _settings.UserRoles, _index);
             if (error != null) { _error.Text = error; return; }
             Result = candidate; DialogResult = DialogResult.OK; Close();
         }
@@ -722,6 +756,7 @@ namespace MQNetScan.Presentation.Pages
             _cboRole.Items.Add(RolePriority.RolePrinter);
             _cboRole.Items.Add(RolePriority.RoleScale);
             _cboRole.Items.Add(RolePriority.RoleAndroidPos);
+            _cboRole.Items.Add(RolePriority.RoleAttendance);
 
             Label lblComment = new Label();
             lblComment.Text = "备注：";

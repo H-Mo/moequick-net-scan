@@ -230,6 +230,16 @@ namespace MQNetScan.Infrastructure
             _data.Remove(section);
         }
 
+        public bool HasSectionPrefix(string prefix)
+        {
+            if (prefix == null) { return false; }
+            foreach (string section in _data.Keys)
+            {
+                if (section.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { return true; }
+            }
+            return false;
+        }
+
         /// <summary>
         /// 按前缀删除多个节。
         /// </summary>

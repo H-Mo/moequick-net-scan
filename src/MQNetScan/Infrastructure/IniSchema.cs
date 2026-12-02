@@ -18,10 +18,11 @@ namespace MQNetScan.Infrastructure
         public const string SectionSelfCheck = "SelfCheck";
 
         /// <summary>
-        /// 角色定义节的名称前缀，实际形如 Role.1、Role.2。
-        /// 每个节描述"一个角色 + 它的一组特征端口"。
-        /// </summary>
+        /// <summary>旧版角色规则节前缀，仅用于迁移读取。</summary>
         public const string RoleSectionPrefix = "Role.";
+
+        /// <summary>用户覆盖/自定义角色节前缀，内置规则由程序随版本提供。</summary>
+        public const string UserRoleSectionPrefix = "UserRole.";
 
         /// <summary>
         /// 旧版（按端口配角色）的节前缀，仅用于读取旧配置时自动迁移。
@@ -121,6 +122,7 @@ namespace MQNetScan.Infrastructure
             roles.Add(new RoleDefinition("打印机", new int[] { 9100, 515, 631 }, "RAW 直打 / LPR / IPP"));
             roles.Add(new RoleDefinition("电子秤", new int[] { 3001, 4001, 5001 }, "计价秤 / 条码秤通讯"));
             roles.Add(new RoleDefinition("安卓设备", new int[] { 5555 }, "ADB 调试端口"));
+            roles.Add(new RoleDefinition("考勤机", new int[] { 4370 }, "考勤设备通讯端口（TCP）"));
             return roles;
         }
 
