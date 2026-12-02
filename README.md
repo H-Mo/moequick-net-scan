@@ -6,9 +6,9 @@
 
 ## 下载与运行
 
-1. 打开 [GitHub Releases](https://github.com/H-Mo/moequick-net-scan/releases) 下载 `MQNetScan-v1.4.0.zip`。
+1. 打开 [GitHub Releases](https://github.com/H-Mo/moequick-net-scan/releases) 下载最新版本的便携 ZIP。
 2. 将 ZIP 解压到你有写入权限的文件夹，例如桌面或“文档”。
-3. 打开解压出的 `MQNetScan-v1.4.0` 文件夹，双击 `MQNetScan.exe` 运行。首次启动时，程序会在 exe 同一目录创建 `MQNetScan.ini`，用于保存设置。
+3. 打开解压出的程序文件夹，双击 `MQNetScan.exe` 运行。首次启动时，程序会在 exe 同一目录创建 `MQNetScan.ini`，用于保存设置。
 
 v1.4.0 ZIP 包内仅包含 `MQNetScan.exe` 和 `MQNetScan.exe.config`；从 v1.5.0 起，发布包另含 `LICENSE` 和 `THIRD-PARTY-NOTICES.md`，不含 README 和开发文档。无需安装，解压后双击程序即可运行；首次启动会在同目录生成 `MQNetScan.ini`。
 
@@ -108,13 +108,15 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Configurati
 .\build\Tests\MQNetScan.Tests.exe
 ```
 
-## v1.5.0 开发中
-
-- 修复设备列表右键“单点测通”跳转，按 TAB 对象定位便捷功能。
-- 支持可选 Wireshark 原格式厂商库，厂商简称用于列表、复制整行和报告。
-- 自有代码采用 Apache-2.0；第三方数据单独说明。当前不附带厂商数据快照。
-
 ## 更新日志
+
+### v1.5.0 — 2026-12-02
+
+- 修复设备列表右键“单点测通”跳转，改为按便捷功能 TAB 对象定位。
+- 增加可选 `mac-vendors.dat` 厂商库；支持 Wireshark `manuf` 原格式、24/28/36 位最长前缀匹配，并将简称用于列表、复制整行和诊断报告。
+- 新增 QEMU/KVM 常见 `52:54:00` 前缀补充显示。
+- 设置页将规则分为程序内置规则与用户规则；同名用户规则整体覆盖内置端口，删除覆盖后恢复当前版本默认值。
+- 项目自有代码新增 Apache-2.0 许可证和第三方声明。
 
 ### v1.4.0 — 2026-11-28
 
@@ -158,7 +160,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\build.ps1 -Configurati
 
 在程序同目录放置 `mac-vendors.dat` 可增强厂商列。文件内容兼容 Wireshark 原始 `manuf` 格式，无需转换；程序读取第二列简称，按 36、28、24 位最长前缀匹配。未命中、文件缺失或读取失败时仍显示 MAC 前缀，Ping 模式无 MAC 时显示“—”。厂商名称不参与设备角色判断。
 
-文件在首次使用时后台加载一次，替换后重启程序生效。格式错误行跳过，重复前缀保留第一条。当前仓库不附带第三方厂商库；使用及再分发数据须遵守其自身许可。
+v1.5.0 发布包随附该厂商库。程序首次使用时在后台加载一次；可以用其他兼容 `manuf` 格式的数据文件替换，重启程序后生效。格式错误的行会跳过，重复前缀保留第一条。数据文件的使用和再分发仍须遵守其自身许可，详见 [第三方声明](THIRD-PARTY-NOTICES.md)。
 
 ## 设备识别说明
 

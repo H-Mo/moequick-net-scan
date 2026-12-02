@@ -6,13 +6,13 @@
 
 标准许可文本来源：<https://www.apache.org/licenses/LICENSE-2.0.txt>。
 
-## Wireshark `manuf`：尚未引入的可选外部数据
+## Wireshark `manuf` 厂商数据
 
-截至本次 v1.5.0 许可整理，项目尚未引入 Wireshark `manuf` 厂商数据库；本次变更没有下载、复制、内嵌或随附该数据库，也不将其授权归为 Apache-2.0。本节记录候选外部数据的来源和许可边界，不表示已取得数据授权或已随项目分发该数据。
+v1.5.0 便携 ZIP 随附 `mac-vendors.dat`，内容为 Wireshark 原始 `manuf` 数据文件，未转换数据格式。程序只读取地址前缀与厂商简称，用于辅助显示 MAC 厂商；数据库缺失或未匹配时退回显示 MAC 前缀。该第三方数据不属于项目自有代码，不因项目代码采用 Apache-2.0 而重新授权。
 
-对用户自行提供的可选外部数据保持原格式支持，仅表示文件格式兼容；不等于获得该数据的复制、修改、转换、打包或再分发授权。即使数据可以公开获取，也不能据此认定其采用 Apache-2.0 或允许再分发。外部数据的使用和分发须另行核对所取得具体版本的数据文件、上游声明及相关权利人的适用条款，并保留要求的版权、许可和来源说明；未完成核对前，不应将其纳入项目仓库或发行包。
+该文件保留上游原始文件头和来源说明。本次发布快照头部标记由 TShark `5.1.0rc0-4525-g0477827c` 生成，SHA-256 为 `9E6AE09B79909F9620878EC930E5B186B2EB95439AD7A3E3E1ECDBEE6D3EB01C`。其具体数据再分发条件应以该版本文件、Wireshark 上游声明及相关权利人的适用条款为准；本声明不将厂商数据标注为 Apache-2.0，也不声称对其重新授权。用户自行替换该文件时，应自行确认替换数据的使用和分发权限。
 
-来源记录（仅提供链接，不随附厂商数据）：
+来源记录：
 
 - Wireshark 官方源码仓库：<https://gitlab.com/wireshark/wireshark>。
 - Wireshark 官方用户指南，配置文件中的 `manuf` 格式及数据来源说明：<https://www.wireshark.org/docs/wsug_html_chunked/ChAppFilesConfigurationSection.html>（`manuf` 小节）。该指南说明此格式将 MAC 地址前缀映射为厂商名称，并提及 IEEE Registration Authority 数据及 `tshark -G manuf` 导出方式；这些技术说明本身不构成数据再分发授权。
