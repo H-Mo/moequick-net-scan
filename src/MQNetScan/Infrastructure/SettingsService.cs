@@ -54,7 +54,56 @@ namespace MQNetScan.Infrastructure
         public int LastProbeMode;
         public int PingTimeoutMs;
         public int PingRetry;
-        public List<RoleDefinition> Roles;
+        public List<RoleDefinition> UserRoles;
+
+        /// <summary>Compatibility alias: Roles represents only user-defined overrides/custom roles.</summary>
+        public List<RoleDefinition> Roles
+        {
+            get { return UserRoles; }
+            set { UserRoles = value ?? new List<RoleDefinition>(); }
+        }
+
+        public List<RoleDefinition> EffectiveRoles
+        {
+            get
+            {
+                List<RoleDefinition> defaults = IniSchema.CreateDefaultRoles();
+                List<RoleDefinition> effective = new List<RoleDefinition>();
+                for (int i = 0; i < defaults.Count; i++)
+                {
+                    RoleDefinition user = FindRole(UserRoles, defaults[i].Name);
+                    effective.Add(user ?? defaults[i]);
+                }
+                if (UserRoles != null)
+                {
+                    for (int i = 0; i < UserRoles.Count; i++)
+                    {
+                        if (UserRoles[i] != null && !IsBuiltInName(UserRoles[i].Name))
+                        {
+                            effective.Add(UserRoles[i]);
+                        }
+                    }
+                }
+                return effective;
+            }
+        }
+
+        private static RoleDefinition FindRole(IList<RoleDefinition> roles, string name)
+        {
+            if (roles == null) { return null; }
+            for (int i = 0; i < roles.Count; i++)
+            {
+                if (roles[i] != null && roles[i].Name == name) { return roles[i]; }
+            }
+            return null;
+        }
+
+        private static bool IsBuiltInName(string name)
+        {
+            string[] builtIns = RolePriority.GetBuiltInRoles();
+            for (int i = 0; i < builtIns.Length; i++) { if (builtIns[i] == name) { return true; } }
+            return false;
+        }
 
         /// <summary>兼容旧代码的展开视图；新代码应使用 Roles。</summary>
         public List<PortRule> PortRules
@@ -62,10 +111,10 @@ namespace MQNetScan.Infrastructure
             get
             {
                 List<PortRule> result = new List<PortRule>();
-                if (Roles == null) { return result; }
-                for (int i = 0; i < Roles.Count; i++)
+                List<RoleDefinition> roles = EffectiveRoles;
+                for (int i = 0; i < roles.Count; i++)
                 {
-                    RoleDefinition role = Roles[i];
+                    RoleDefinition role = roles[i];
                     if (role == null) { continue; }
                     int[] ports = role.Ports;
                     for (int k = 0; k < ports.Length; k++)
@@ -114,25 +163,31 @@ namespace MQNetScan.Infrastructure
             LastProbeMode = (int)ProbeMode.Arp;
             PingTimeoutMs = IniSchema.DefaultPingTimeoutMs;
             PingRetry = IniSchema.DefaultPingRetry;
-            Roles = IniSchema.CreateDefaultRoles();
+            UserRoles = new List<RoleDefinition>();
         }
 
         /// <summary>取所有可用角色的端口号（去重升序），供扫描使用。</summary>
         public int[] GetEnabledPorts()
         {
-            return RoleDefinition.CollectPorts(Roles);
+            return RoleDefinition.CollectPorts(EffectiveRoles);
         }
 
-        /// <summary>按角色名查找定义；找不到返回 null。</summary>
+        public RoleDefinition FindUserRole(string name)
+        {
+            if (UserRoles == null || string.IsNullOrEmpty(name)) { return null; }
+            return FindRole(UserRoles, name.Trim());
+        }
+
+        /// <summary>按角色名查找当前有效定义；找不到返回 null。</summary>
         public RoleDefinition FindRole(string name)
         {
-            if (Roles == null || string.IsNullOrEmpty(name)) { return null; }
+            if (string.IsNullOrEmpty(name)) { return null; }
 
             string target = name.Trim();
-
-            for (int i = 0; i < Roles.Count; i++)
+            List<RoleDefinition> effective = EffectiveRoles;
+            for (int i = 0; i < effective.Count; i++)
             {
-                if (Roles[i] != null && Roles[i].Name == target) { return Roles[i]; }
+                if (effective[i] != null && effective[i].Name == target) { return effective[i]; }
             }
 
             return null;
@@ -230,7 +285,7 @@ namespace MQNetScan.Infrastructure
                     IniSchema.DefaultGatewayProbePorts);
 
                 // 角色定义：即使解析出问题也要给出可用集合
-                settings.Roles = LoadRoles(store, warnings);
+                settings.UserRoles = LoadRoles(store, warnings);
 
                 warnings.AddRange(store.InvalidKeys);
 
@@ -262,63 +317,65 @@ namespace MQNetScan.Infrastructure
         /// </summary>
         private static List<RoleDefinition> LoadRoles(IniConfigStore store, List<string> warnings)
         {
-            List<RoleDefinition> roles = ReadRoleSections(store, warnings);
-
-            if (roles.Count > 0)
+            if (store.HasSectionPrefix(IniSchema.UserRoleSectionPrefix))
             {
-                MigrateScaleDefaultPorts(roles, warnings);
-                return roles;
+                return ReadRoleSections(store, warnings, IniSchema.UserRoleSectionPrefix);
             }
 
-            // 尝试旧格式迁移
-            List<RoleDefinition> migrated = MigrateLegacyPortRules(store, warnings);
+            List<RoleDefinition> legacyRoles = ReadRoleSections(store, warnings, IniSchema.RoleSectionPrefix);
+            if (legacyRoles.Count > 0)
+            {
+                // 旧版本把内置规则也写入 ini；只有与历史默认集合完全相同的项才视为镜像并丢弃。
+                List<RoleDefinition> migratedOverrides = new List<RoleDefinition>();
+                for (int i = 0; i < legacyRoles.Count; i++)
+                {
+                    RoleDefinition oldRole = legacyRoles[i];
+                    if (!MatchesAnyHistoricalBuiltIn(oldRole)) { migratedOverrides.Add(oldRole); }
+                }
+                warnings.Add("已将旧版 Role 规则迁移为用户覆盖/自定义规则；与内置完全相同的旧规则镜像已省略。");
+                return migratedOverrides;
+            }
 
+            // 尝试最老格式迁移，迁移结果作为用户规则保存。
+            List<RoleDefinition> migrated = MigrateLegacyPortRules(store, warnings);
             if (migrated.Count > 0)
             {
-                warnings.Add("已把旧版「按端口配置角色」的规则自动迁移为「按角色配置端口」，"
-                    + "保存设置后将写入新格式。");
-                return migrated;
+                List<RoleDefinition> migratedUsers = new List<RoleDefinition>();
+                for (int i = 0; i < migrated.Count; i++)
+                {
+                    if (!MatchesAnyHistoricalBuiltIn(migrated[i])) { migratedUsers.Add(migrated[i]); }
+                }
+                warnings.Add("已把旧版端口规则迁移为用户规则；与内置定义相同的镜像项已省略，同名用户规则会覆盖内置规则。");
+                return migratedUsers;
             }
 
-            warnings.Add("未读到任何角色定义，已载入内置默认角色");
-            return IniSchema.CreateDefaultRoles();
+            return new List<RoleDefinition>();
         }
 
-        private static void MigrateScaleDefaultPorts(List<RoleDefinition> roles, List<string> warnings)
+        private static bool MatchesAnyHistoricalBuiltIn(RoleDefinition role)
         {
-            for (int i = 0; i < roles.Count; i++)
+            if (role == null) { return false; }
+            List<RoleDefinition> current = IniSchema.CreateDefaultRoles();
+            for (int i = 0; i < current.Count; i++)
             {
-                RoleDefinition role = roles[i];
-                if (role.Name != "电子秤") { continue; }
-
-                int[] ports = role.Ports;
-                bool oldV12Default = ports.Length == 2
-                    && ContainsPort(ports, 3001) && ContainsPort(ports, 4001);
-                bool reportedOldDefault = ports.Length == 4
-                    && ContainsPort(ports, 3001) && ContainsPort(ports, 4000)
-                    && ContainsPort(ports, 5000) && ContainsPort(ports, 6000);
-                if (!oldV12Default && !reportedOldDefault) { continue; }
-
-                roles[i] = new RoleDefinition(role.Name, new int[] { 3001, 4001, 5001 },
-                    role.Comment, role.Enabled);
-                warnings.Add("电子秤默认端口已更新为 3001、4001、5001，并已修正旧配置。");
-                return;
+                if (role.Name == current[i].Name && role.PortsText == current[i].PortsText) { return true; }
             }
-        }
 
-        private static bool ContainsPort(int[] ports, int target)
-        {
-            for (int i = 0; i < ports.Length; i++)
-            {
-                if (ports[i] == target) { return true; }
-            }
+            if (role.Name == RolePriority.RoleScale
+                && (role.PortsText == "3001,4001" || role.PortsText == "3000,4001,5000,8000")) { return true; }
+            if (role.Name == RolePriority.RoleAndroidDevice && role.PortsText == "5555") { return true; }
+            if (role.Name == RolePriority.RolePrinter && role.PortsText == "515,631,9100") { return true; }
+            if (role.Name == RolePriority.RoleLocalServer && role.PortsText == "1433") { return true; }
+            if (role.Name == RolePriority.RoleWindowsPc && role.PortsText == "135,445,3389") { return true; }
+            if (role.Name == RolePriority.RoleNetworkDevice && role.PortsText == "80,443") { return true; }
             return false;
         }
+
 
         /// <summary>
         /// 读取新版 [Role.N] 节。
         /// </summary>
-        private static List<RoleDefinition> ReadRoleSections(IniConfigStore store, List<string> warnings)
+        private static List<RoleDefinition> ReadRoleSections(IniConfigStore store, List<string> warnings, string sectionPrefix)
         {
             List<RoleDefinition> roles = new List<RoleDefinition>();
 
@@ -327,7 +384,7 @@ namespace MQNetScan.Infrastructure
 
             while (misses < 20)
             {
-                string section = IniSchema.RoleSectionPrefix + index;
+                string section = sectionPrefix + index;
                 string rawName = store.GetRaw(section, IniSchema.KeyRoleName);
 
                 if (rawName == null)
@@ -479,20 +536,20 @@ namespace MQNetScan.Infrastructure
                 store.Set(IniSchema.SectionSelfCheck, IniSchema.KeyDnsProbeIp, settings.DnsProbeIp);
                 store.Set(IniSchema.SectionSelfCheck, IniSchema.KeyGatewayProbePorts, settings.GatewayProbePorts);
 
-                // 角色定义整体重写，避免删除条目后留下孤儿节
-                // 同时清掉旧格式节，实现平滑升级
+                // 只持久化用户覆盖和自定义角色；内置规则随程序版本更新。
+                store.RemoveSectionsByPrefix(IniSchema.UserRoleSectionPrefix);
                 store.RemoveSectionsByPrefix(IniSchema.RoleSectionPrefix);
                 store.RemoveSectionsByPrefix(IniSchema.LegacyPortRuleSectionPrefix);
 
-                if (settings.Roles != null)
+                if (settings.UserRoles != null)
                 {
-                    for (int i = 0; i < settings.Roles.Count; i++)
+                    for (int i = 0; i < settings.UserRoles.Count; i++)
                     {
-                        RoleDefinition r = settings.Roles[i];
+                        RoleDefinition r = settings.UserRoles[i];
 
                         if (r == null) { continue; }
 
-                        string section = IniSchema.RoleSectionPrefix + (i + 1);
+                        string section = IniSchema.UserRoleSectionPrefix + (i + 1);
 
                         store.Set(section, IniSchema.KeyRoleName, r.Name);
                         store.Set(section, IniSchema.KeyRolePorts, r.PortsText);

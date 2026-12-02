@@ -78,12 +78,12 @@ namespace MQNetScan.Presentation
                     ShowStatus(error, true);
                 }
             }
-            else if (NeedsScalePortMigration(result) || NeedsSaasDomainMigration(result))
+            else if (NeedsAutoMigration(result))
             {
                 string error;
                 if (!SettingsService.Save(_settings, _configPath, out error))
                 {
-                    ShowStatus("电子秤端口规则已更新，但无法保存配置：" + error, true);
+                    ShowStatus("配置已更新，但无法保存：" + error, true);
                 }
             }
             else if (NeedsRuleRepair(result))
@@ -106,7 +106,7 @@ namespace MQNetScan.Presentation
 
             // 读取期间发现的问题：一次性提示（PRD FR-4.3.3）
             // 注意：若上面已经因"规则修复"给过提示，此处不再重复念同一条。
-            if (result.Warnings.Count > 0 && !NeedsRuleRepair(result))
+            if (result.Warnings.Count > 0 && !NeedsRuleRepair(result) && !NeedsAutoMigration(result))
             {
                 string first = result.Warnings[0];
                 string suffix = result.Warnings.Count > 1
@@ -136,6 +136,26 @@ namespace MQNetScan.Presentation
                 }
             }
             return false;
+        }
+
+        private static bool HasWarning(ConfigLoadResult result, string marker)
+        {
+            if (result == null || result.Warnings == null || marker == null) { return false; }
+            for (int i = 0; i < result.Warnings.Count; i++)
+            {
+                if (result.Warnings[i] != null
+                    && result.Warnings[i].IndexOf(marker, StringComparison.Ordinal) >= 0) { return true; }
+            }
+            return false;
+        }
+
+        private static bool NeedsAutoMigration(ConfigLoadResult result)
+        {
+            return NeedsScalePortMigration(result)
+                || NeedsSaasDomainMigration(result)
+                || HasWarning(result, "内置角色已新增考勤机")
+                || HasWarning(result, "迁移为用户覆盖/自定义规则")
+                || HasWarning(result, "旧版端口规则迁移为用户规则");
         }
 
         private static bool NeedsSaasDomainMigration(ConfigLoadResult result)
@@ -197,7 +217,7 @@ namespace MQNetScan.Presentation
         }
 
         /// <summary>
-        /// 从 Tab 1 右键"单点测通"跳转到 Tab 2 并带入参数（PRD FR-3.2.4）。
+        /// 从扫描列表右键"单点测通"跳转到便捷功能并带入参数（PRD FR-3.2.4）。
         /// </summary>
         private void OnSingleTestRequested(object sender, SingleTestEventArgs e)
         {
@@ -206,7 +226,7 @@ namespace MQNetScan.Presentation
             toolsPage.SetTestTarget(e.IpText, e.Port);
 
             // 切到"便捷功能"页
-            tabMain.SelectedIndex = 1;
+            tabMain.SelectedTab = tabTools;
 
             ShowStatus("已从设备列表带入目标 " + e.IpText + ":" + e.Port + "。", false);
         }

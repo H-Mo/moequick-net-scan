@@ -228,6 +228,12 @@ namespace MQNetScan.Engine
                 record.Evidence = "电子秤通讯端口（3001/4001/5001）";
                 record.DetectionSource = "Ports";
             }
+            else if (role == RolePriority.RoleAttendance)
+            {
+                record.Confidence = DeviceConfidence.Medium;
+                record.Evidence = "考勤设备通讯端口（TCP 4370）";
+                record.DetectionSource = "Ports";
+            }
             else if (role == RolePriority.RoleLocalServer)
             {
                 record.Confidence = DeviceConfidence.Medium;

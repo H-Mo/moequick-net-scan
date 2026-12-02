@@ -76,6 +76,19 @@ namespace MQNetScan.Engine.Contracts
             return name;
         }
 
+        private string _vendorDisplay;
+        public string VendorDisplay
+        {
+            get
+            {
+                if (_vendorDisplay != null) { return _vendorDisplay; }
+                if (string.IsNullOrEmpty(_macAddress) || _macAddress == "—") { return "—"; }
+                string vendor = MQNetScan.Infrastructure.MacVendorLookup.Current.Find(_macAddress);
+                return vendor.Length > 0 ? vendor : OuiPrefix;
+            }
+            set { _vendorDisplay = value; }
+        }
+
         /// <summary>OUI 前缀（MAC 前 3 字节），用作厂商线索。</summary>
         public string OuiPrefix
         {

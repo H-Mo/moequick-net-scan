@@ -156,16 +156,17 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S13-7] 默认角色定义结构");
-            TestRunner.BeginCase("默认 5 类角色，每类端口集合完整");
+            TestRunner.BeginCase("默认 6 类角色，每类端口集合完整");
 
             List<RoleDefinition> roles = IniSchema.CreateDefaultRoles();
 
-            TestRunner.AssertEqual(5, roles.Count, "默认 5 个可证实角色");
+            TestRunner.AssertEqual(6, roles.Count, "默认 6 个可证实角色");
             TestRunner.AssertTrue(ContainsRole(roles, "本地服务器", "1433"), "本地服务器含 1433");
             TestRunner.AssertTrue(ContainsRole(roles, "Windows 电脑", "135,445,3389"), "Windows 电脑含 3 端口");
             TestRunner.AssertTrue(ContainsRole(roles, "打印机", "515,631,9100"), "打印机含 3 端口");
             TestRunner.AssertTrue(ContainsRole(roles, "电子秤", "3001,4001,5001"), "电子秤含 3001/4001/5001 端口");
             TestRunner.AssertTrue(ContainsRole(roles, "安卓设备", "5555"), "安卓设备含 5555");
+            TestRunner.AssertTrue(ContainsRole(roles, "考勤机", "4370"), "考勤机含 4370");
         }
 
         private static void TestDetectionEvidence()
@@ -211,7 +212,7 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S13-8] 新版 Role 节格式持久化");
-            TestRunner.BeginCase("保存后为 [Role.N]，角色端口列表往返一致");
+            TestRunner.BeginCase("内置规则不写入用户配置，用户规则使用 [UserRole.N]");
 
             string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "MQRoleNew_" + Guid.NewGuid().ToString("N"));
             System.IO.Directory.CreateDirectory(dir);
@@ -221,16 +222,22 @@ namespace MQNetScan.Tests
                 AppSettings s = new AppSettings();
                 string error;
                 bool saved = SettingsService.Save(s, path, out error);
-                TestRunner.AssertTrue(saved, "保存成功：" + error);
+                TestRunner.AssertTrue(saved, "默认设置保存成功：" + error);
                 string text = System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8);
-                TestRunner.AssertTrue(text.IndexOf("[Role.1]") >= 0, "包含 [Role.1]");
-                TestRunner.AssertTrue(text.IndexOf("Name=Windows 电脑") >= 0, "角色名按新分类写入");
-                TestRunner.AssertTrue(text.IndexOf("Ports=135,445,3389") >= 0, "角色端口列表写入同一键");
-                TestRunner.AssertTrue(text.IndexOf("[PortRule.") < 0, "不再写旧 PortRule 节");
+                TestRunner.AssertTrue(text.IndexOf("[Role.") < 0, "内置角色不写旧 Role 节");
+                TestRunner.AssertTrue(text.IndexOf("[UserRole.") < 0, "无用户规则时不生成覆盖节");
+                TestRunner.AssertTrue(text.IndexOf("[PortRule.") < 0, "不写旧 PortRule 节");
+
+                s.UserRoles.Add(new RoleDefinition("Windows 电脑", new int[] { 445, 3389 }, "用户覆盖"));
+                TestRunner.AssertTrue(SettingsService.Save(s, path, out error), "用户覆盖保存成功：" + error);
+                text = System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8);
+                TestRunner.AssertTrue(text.IndexOf("[UserRole.1]") >= 0, "覆盖写入 [UserRole.1]");
+                TestRunner.AssertTrue(text.IndexOf("Name=Windows 电脑") >= 0, "覆盖角色名写入");
+                TestRunner.AssertTrue(text.IndexOf("Ports=445,3389") >= 0, "仅用户端口集合写入");
                 ConfigLoadResult loaded = SettingsService.Load(path);
                 RoleDefinition win = loaded.Settings.FindRole("Windows 电脑");
-                TestRunner.AssertTrue(win != null, "读回 Windows 电脑");
-                TestRunner.AssertEqual("135,445,3389", win.PortsText, "端口集合往返一致");
+                TestRunner.AssertTrue(win != null, "读回 Windows 电脑有效规则");
+                TestRunner.AssertEqual("445,3389", win.PortsText, "用户覆盖集合完整取代内置规则");
             }
             finally { try { System.IO.Directory.Delete(dir, true); } catch (Exception) { } }
         }
@@ -264,7 +271,7 @@ namespace MQNetScan.Tests
                 string error;
                 TestRunner.AssertTrue(SettingsService.Save(loaded.Settings, path, out error), "迁移后保存成功");
                 string migrated = System.IO.File.ReadAllText(path, System.Text.Encoding.UTF8);
-                TestRunner.AssertTrue(migrated.IndexOf("[Role.") >= 0, "保存后变成新格式");
+                TestRunner.AssertTrue(migrated.IndexOf("[UserRole.") >= 0, "迁移用户规则写为新覆盖格式");
                 TestRunner.AssertTrue(migrated.IndexOf("[PortRule.") < 0, "旧格式已清除");
             }
             finally { try { System.IO.Directory.Delete(dir, true); } catch (Exception) { } }

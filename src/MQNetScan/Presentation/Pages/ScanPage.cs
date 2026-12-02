@@ -889,7 +889,7 @@ namespace MQNetScan.Presentation.Pages
             IHostProber prober = ProberFactory != null
                 ? ProberFactory()
                 : new CompositeProber(new ArpProber(),
-                    _settings == null ? null : _settings.Roles,
+                    _settings == null ? null : _settings.EffectiveRoles,
                     conflictDetector,
                     localAddress,
                     gatewayMac,
@@ -969,6 +969,32 @@ namespace MQNetScan.Presentation.Pages
         /// 每 200ms 从引擎批量取结果并刷新界面。
         /// 这里刻意只做"取数据 + 更新控件"，不做任何网络或计算工作。
         /// </summary>
+        protected override void OnLoad(EventArgs e)
+        {
+            base.OnLoad(e);
+            MacVendorLookup.LoadOnce(delegate
+            {
+                if (IsDisposed || !IsHandleCreated) { return; }
+                try { BeginInvoke(new Action(RefreshVendorCells)); }
+                catch (InvalidOperationException) { }
+            });
+        }
+
+        private void RefreshVendorCells()
+        {
+            if (IsDisposed) { return; }
+            foreach (ListViewItem item in listHosts.Items)
+            {
+                string mac = item.SubItems[ListViewHelper.ColMac].Text;
+                HostRecord record = new HostRecord(0, mac == "—" ? "" : mac, new int[0]);
+                item.SubItems[ListViewHelper.ColOui].Text = record.VendorDisplay;
+            }
+            if (_sortColumnSet && _sortColumn == ListViewHelper.ColOui)
+            {
+                _dispatcher.Sort(_sortColumn, _sortAscending);
+            }
+        }
+
         private void OnRefreshTick(object sender, EventArgs e)
         {
             if (_session == null) { return; }
@@ -1518,6 +1544,7 @@ namespace MQNetScan.Presentation.Pages
                 HostRecord rec = new HostRecord(ip, item.SubItems[ListViewHelper.ColMac].Text, ports);
                 rec.DeviceName = item.SubItems[ListViewHelper.ColDeviceName].Text == "—"
                     ? "" : item.SubItems[ListViewHelper.ColDeviceName].Text;
+                rec.VendorDisplay = item.SubItems[ListViewHelper.ColOui].Text;
                 rec.Role = item.SubItems[ListViewHelper.ColRole].Text;
                 rec.Confidence = ReadConfidence(item.SubItems[ListViewHelper.ColConfidence].Text);
                 rec.Evidence = item.SubItems[ListViewHelper.ColEvidence].Text;

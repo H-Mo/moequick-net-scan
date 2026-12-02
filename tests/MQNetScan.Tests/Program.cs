@@ -46,6 +46,7 @@ namespace MQNetScan.Tests
                 SettingsUpdateTests.Run();
                 DeviceNameResolverTests.Run();
                 LocalMachineInfoTests.Run();
+                MacVendorTests.Run();
 
                 // 真实 ARP 端到端用例默认跳过（耗时长），需显式加参数触发：
                 //   MQNetScan.Tests.exe --arp-e2e

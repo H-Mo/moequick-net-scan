@@ -22,6 +22,8 @@ namespace MQNetScan.Presentation.Pages
         private System.Windows.Forms.Label lblPhaseNote;
 
         private System.Windows.Forms.GroupBox grpRules;
+        private System.Windows.Forms.Label lblBuiltInRules;
+        private System.Windows.Forms.ListView listBuiltInRules;
         private System.Windows.Forms.ListView listRules;
         private System.Windows.Forms.Button btnAddRule;
         private System.Windows.Forms.Button btnEditRule;
@@ -75,6 +77,8 @@ namespace MQNetScan.Presentation.Pages
             this.btnRestoreRules = new System.Windows.Forms.Button();
             this.lblRulesHint = new System.Windows.Forms.Label();
 
+            this.lblBuiltInRules = new System.Windows.Forms.Label();
+            this.listBuiltInRules = new System.Windows.Forms.ListView();
             this.grpFactory = new System.Windows.Forms.GroupBox();
             this.btnFactoryReset = new System.Windows.Forms.Button();
             this.grpAbout = new System.Windows.Forms.GroupBox();
@@ -241,6 +245,8 @@ namespace MQNetScan.Presentation.Pages
 
             // grpRules
             this.grpRules.Controls.Add(this.lblRulesHint);
+            this.grpRules.Controls.Add(this.lblBuiltInRules);
+            this.grpRules.Controls.Add(this.listBuiltInRules);
             this.grpRules.Controls.Add(this.btnRestoreRules);
             this.grpRules.Controls.Add(this.btnDeleteRule);
             this.grpRules.Controls.Add(this.btnEditRule);
@@ -248,27 +254,52 @@ namespace MQNetScan.Presentation.Pages
             this.grpRules.Controls.Add(this.listRules);
             this.grpRules.Location = new System.Drawing.Point(18, 248);
             this.grpRules.Name = "grpRules";
-            this.grpRules.Size = new System.Drawing.Size(848, 276);
+            this.grpRules.Size = new System.Drawing.Size(848, 470);
             this.grpRules.TabIndex = 6;
             this.grpRules.TabStop = false;
             this.grpRules.Text = "端口特征规则表（决定设备角色判定）";
 
+            // lblBuiltInRules
+            this.lblBuiltInRules.AutoSize = true;
+            this.lblBuiltInRules.ForeColor = System.Drawing.Color.FromArgb(70, 70, 70);
+            this.lblBuiltInRules.Location = new System.Drawing.Point(12, 22);
+            this.lblBuiltInRules.Name = "lblBuiltInRules";
+            this.lblBuiltInRules.Size = new System.Drawing.Size(77, 12);
+            this.lblBuiltInRules.TabIndex = 6;
+            this.lblBuiltInRules.Text = "内置规则（只读）";
+
+            // listBuiltInRules
+            this.listBuiltInRules.FullRowSelect = true;
+            this.listBuiltInRules.GridLines = true;
+            this.listBuiltInRules.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable;
+            this.listBuiltInRules.HideSelection = false;
+            this.listBuiltInRules.Location = new System.Drawing.Point(12, 42);
+            this.listBuiltInRules.MultiSelect = false;
+            this.listBuiltInRules.Name = "listBuiltInRules";
+            this.listBuiltInRules.Size = new System.Drawing.Size(610, 160);
+            this.listBuiltInRules.TabIndex = 7;
+            this.listBuiltInRules.UseCompatibleStateImageBehavior = false;
+            this.listBuiltInRules.View = System.Windows.Forms.View.Details;
             // listRules
+            this.listRules.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left)));
             this.listRules.FullRowSelect = true;
             this.listRules.GridLines = true;
             this.listRules.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable;
             this.listRules.HideSelection = false;
-            this.listRules.Location = new System.Drawing.Point(12, 22);
+            this.listRules.Location = new System.Drawing.Point(12, 234);
             this.listRules.MultiSelect = false;
             this.listRules.Name = "listRules";
-            this.listRules.Size = new System.Drawing.Size(560, 202);
+            this.listRules.Size = new System.Drawing.Size(610, 180);
             this.listRules.TabIndex = 0;
             this.listRules.UseCompatibleStateImageBehavior = false;
             this.listRules.View = System.Windows.Forms.View.Details;
+            this.listRules.Columns.AddRange(new System.Windows.Forms.ColumnHeader[] {
+                new System.Windows.Forms.ColumnHeader(), new System.Windows.Forms.ColumnHeader(),
+                new System.Windows.Forms.ColumnHeader(), new System.Windows.Forms.ColumnHeader()});
             this.listRules.DoubleClick += new System.EventHandler(this.OnRuleDoubleClick);
 
             // btnAddRule
-            this.btnAddRule.Location = new System.Drawing.Point(584, 22);
+            this.btnAddRule.Location = new System.Drawing.Point(640, 234);
             this.btnAddRule.Name = "btnAddRule";
             this.btnAddRule.Size = new System.Drawing.Size(110, 26);
             this.btnAddRule.TabIndex = 1;
@@ -277,7 +308,7 @@ namespace MQNetScan.Presentation.Pages
             this.btnAddRule.Click += new System.EventHandler(this.OnAddRuleClick);
 
             // btnEditRule
-            this.btnEditRule.Location = new System.Drawing.Point(704, 22);
+            this.btnEditRule.Location = new System.Drawing.Point(640, 266);
             this.btnEditRule.Name = "btnEditRule";
             this.btnEditRule.Size = new System.Drawing.Size(110, 26);
             this.btnEditRule.TabIndex = 2;
@@ -286,7 +317,7 @@ namespace MQNetScan.Presentation.Pages
             this.btnEditRule.Click += new System.EventHandler(this.OnEditRuleClick);
 
             // btnDeleteRule
-            this.btnDeleteRule.Location = new System.Drawing.Point(584, 54);
+            this.btnDeleteRule.Location = new System.Drawing.Point(640, 298);
             this.btnDeleteRule.Name = "btnDeleteRule";
             this.btnDeleteRule.Size = new System.Drawing.Size(110, 26);
             this.btnDeleteRule.TabIndex = 3;
@@ -295,26 +326,27 @@ namespace MQNetScan.Presentation.Pages
             this.btnDeleteRule.Click += new System.EventHandler(this.OnDeleteRuleClick);
 
             // btnRestoreRules
-            this.btnRestoreRules.Location = new System.Drawing.Point(704, 54);
+            this.btnRestoreRules.Location = new System.Drawing.Point(640, 330);
             this.btnRestoreRules.Name = "btnRestoreRules";
             this.btnRestoreRules.Size = new System.Drawing.Size(110, 26);
             this.btnRestoreRules.TabIndex = 4;
-            this.btnRestoreRules.Text = "恢复内置规则";
+            this.btnRestoreRules.Text = "清除用户规则";
             this.btnRestoreRules.UseVisualStyleBackColor = true;
             this.btnRestoreRules.Click += new System.EventHandler(this.OnRestoreRulesClick);
 
             // lblRulesHint
             this.lblRulesHint.AutoSize = true;
             this.lblRulesHint.ForeColor = System.Drawing.Color.FromArgb(120, 120, 120);
-            this.lblRulesHint.Location = new System.Drawing.Point(12, 152);
-            this.lblRulesHint.MaximumSize = new System.Drawing.Size(820, 0);
+            this.lblRulesHint.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Left)));
+            this.lblRulesHint.Location = new System.Drawing.Point(12, 438);
+            this.lblRulesHint.MaximumSize = new System.Drawing.Size(820, 20);
             this.lblRulesHint.Name = "lblRulesHint";
             this.lblRulesHint.Size = new System.Drawing.Size(0, 12);
             this.lblRulesHint.TabIndex = 5;
 
             // grpFactory
             this.grpFactory.Controls.Add(this.btnFactoryReset);
-            this.grpFactory.Location = new System.Drawing.Point(18, 534);
+            this.grpFactory.Location = new System.Drawing.Point(18, 728);
             this.grpFactory.Name = "grpFactory";
             this.grpFactory.Size = new System.Drawing.Size(848, 50);
             this.grpFactory.TabIndex = 7;
@@ -328,7 +360,7 @@ namespace MQNetScan.Presentation.Pages
             this.grpAbout.Controls.Add(this.btnCheckUpdates);
             this.grpAbout.Controls.Add(this.lblUpdateStatus);
             this.grpAbout.Controls.Add(this.lblCurrentVersion);
-            this.grpAbout.Location = new System.Drawing.Point(18, 596);
+            this.grpAbout.Location = new System.Drawing.Point(18, 790);
             this.grpAbout.Name = "grpAbout";
             this.grpAbout.Size = new System.Drawing.Size(848, 148);
             this.grpAbout.TabIndex = 8;
