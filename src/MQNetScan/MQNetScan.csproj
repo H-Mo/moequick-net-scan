@@ -68,6 +68,7 @@
     <Compile Include="Application\ToolsService.cs" />
     <Compile Include="Application\LocalMachineInfoService.cs" />
     <Compile Include="Application\UpdateService.cs" />
+    <Compile Include="Engine\AclasProbeService.cs" />
     <Compile Include="Engine\AddressQueue.cs" />
     <Compile Include="Engine\ArpProber.cs" />
     <Compile Include="Engine\CompositeProber.cs" />
@@ -91,6 +92,7 @@
     <Compile Include="Infrastructure\IniSchema.cs" />
     <Compile Include="Infrastructure\MacVendorLookup.cs" />
     <Compile Include="Infrastructure\NativeMethods.cs" />
+    <Compile Include="Infrastructure\LanFileServer.cs" />
     <Compile Include="Infrastructure\NetworkAdapterService.cs" />
     <Compile Include="Infrastructure\PortRule.cs" />
     <Compile Include="Infrastructure\RoleDefinition.cs" />
@@ -110,6 +112,8 @@
     <Compile Include="Presentation\MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Presentation\Pages\DeviceDetailsDialog.cs" />
+    <Compile Include="Presentation\Pages\LanTransferPage.cs" />
     <Compile Include="Presentation\Pages\LocalMachineInfoPage.cs">
       <SubType>UserControl</SubType>
     </Compile>

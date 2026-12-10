@@ -78,7 +78,8 @@ namespace MQNetScan.Infrastructure
                 {
                     for (int i = 0; i < UserRoles.Count; i++)
                     {
-                        if (UserRoles[i] != null && !IsBuiltInName(UserRoles[i].Name))
+                        if (UserRoles[i] != null && !IsBuiltInName(UserRoles[i].Name)
+                            && UserRoles[i].Name != RolePriority.RoleTopjianScale)
                         {
                             effective.Add(UserRoles[i]);
                         }
@@ -642,6 +643,10 @@ namespace MQNetScan.Infrastructure
             if (candidate == null) { return "角色为空。"; }
             if (candidate.Name.Length == 0) { return "角色名称不能为空。"; }
             if (candidate.Name == RolePriority.RoleUnknown) { return "未知是系统保留名称。"; }
+            if (candidate.Name == RolePriority.RoleTopjianScale)
+            {
+                return "顶尖秤通过 ACLAS 协议识别，不能添加端口规则。";
+            }
             if (candidate.PortCount == 0) { return "该角色至少需要配置一个端口。"; }
 
             if (existing != null)

@@ -126,6 +126,9 @@ namespace MQNetScan.Presentation.Common
                 case RolePriority.RolePrinter:
                     item.BackColor = System.Drawing.Color.FromArgb(255, 246, 229);
                     break;
+                case RolePriority.RoleTopjianScale:
+                    item.BackColor = System.Drawing.Color.FromArgb(230, 244, 244);
+                    break;
                 case RolePriority.RoleScale:
                     item.BackColor = System.Drawing.Color.FromArgb(245, 240, 255);
                     break;

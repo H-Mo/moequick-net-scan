@@ -34,11 +34,12 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S7-1] 角色优先级（PRD FR-2.3，内置固定）");
-            TestRunner.BeginCase("本地服务器 > Windows 电脑 > 打印机 > 电子秤 > 安卓 > 考勤机 > 网络设备 > 未知");
+            TestRunner.BeginCase("服务器 > Windows > 打印机 > 顶尖秤 > 电子秤 > 安卓 > 考勤机 > 网络 > 未知");
 
             int pServer = RolePriority.GetPriority(RolePriority.RoleLocalServer);
             int pCashier = RolePriority.GetPriority(RolePriority.RoleCashierPc);
             int pPrinter = RolePriority.GetPriority(RolePriority.RolePrinter);
+            int pTopjian = RolePriority.GetPriority(RolePriority.RoleTopjianScale);
             int pScale = RolePriority.GetPriority(RolePriority.RoleScale);
             int pPos = RolePriority.GetPriority(RolePriority.RoleAndroidPos);
             int pAttendance = RolePriority.GetPriority(RolePriority.RoleAttendance);
@@ -47,7 +48,8 @@ namespace MQNetScan.Tests
 
             TestRunner.AssertTrue(pServer < pCashier, "本地服务器 优先于 Windows 电脑");
             TestRunner.AssertTrue(pCashier < pPrinter, "Windows 电脑 优先于 打印机");
-            TestRunner.AssertTrue(pPrinter < pScale, "打印机 优先于 电子秤");
+            TestRunner.AssertTrue(pPrinter < pTopjian, "打印机 优先于 顶尖秤");
+            TestRunner.AssertTrue(pTopjian < pScale, "顶尖秤 优先于通用电子秤");
             TestRunner.AssertTrue(pScale < pPos, "电子秤 优先于 安卓设备");
             TestRunner.AssertTrue(pPos < pAttendance, "安卓设备优先于考勤机");
             TestRunner.AssertTrue(pAttendance < pNet, "考勤机优先于网络设备");

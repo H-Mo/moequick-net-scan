@@ -189,13 +189,37 @@ namespace MQNetScan.Engine
                 openPorts = new int[0];
             }
 
-            // ---- 3. 角色判定 ----
+            // ---- 3. 角色判定与 ACLAS 精细识别 ----
             string role = RoleResolver.Resolve(openPorts, _roles);
+            AclasProbeResult aclas = shouldContinue != null && !shouldContinue()
+                ? AclasProbeResult.NotRecognized("设备已取消，未执行 ACLAS 探测")
+                : AclasProbeService.Probe(address, shouldContinue);
+            bool isTopjian = aclas != null && aclas.IsTopjian;
+            if (isTopjian && (role == RolePriority.RoleUnknown
+                || RolePriority.GetPriority(role) >= RolePriority.TopjianScale))
+            {
+                role = RolePriority.RoleTopjianScale;
+            }
 
             // ---- 4. 组装记录与可解释识别信息 ----
             HostRecord record = new HostRecord(address, alive.MacAddress, openPorts);
             record.Role = role;
             ApplyDetectionEvidence(record, role, openPorts);
+            if (isTopjian)
+            {
+                record.IsTopjianScale = true;
+                if (record.Role == RolePriority.RoleTopjianScale)
+                {
+                    record.Confidence = DeviceConfidence.High;
+                    record.Evidence = "ACLAS UDP 5002 基本信息响应（帧结构、命令及标识匹配）";
+                    record.DetectionSource = "ACLAS UDP";
+                }
+                record.ProtocolDetail = aclas.Detail;
+                record.ProtocolResponseLength = aclas.ResponseLength;
+                record.DeviceModel = aclas.Model;
+                record.FirmwareVersion = aclas.Firmware;
+                record.SerialNumber = aclas.SerialNumber;
+            }
             record.ConflictFlag = conflicted;
 
             return record;

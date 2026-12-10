@@ -318,6 +318,8 @@ namespace MQNetScan.Engine
                     {
                         record = _prober.Probe(address, _parameters, delegate
                         {
+                            // 暂停保留当前地址的探测阶段，恢复后继续，避免永久跳过协议识别。
+                            WaitWhilePaused();
                             return _stateMachine.ShouldWork;
                         });
                     }

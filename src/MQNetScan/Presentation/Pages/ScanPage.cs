@@ -153,6 +153,23 @@ namespace MQNetScan.Presentation.Pages
             miOpenWeb.Enabled = hasSelection;
             miOpenRdp.Enabled = hasSelection;
             miSingleTest.Enabled = hasSelection;
+            miDeviceDetails.Enabled = hasSelection;
+        }
+
+        private void OnDeviceDetailsClick(object sender, EventArgs e)
+        {
+            if (listHosts.SelectedItems.Count == 0) { return; }
+            uint ip;
+            if (!Ipv4Util.TryParse(listHosts.SelectedItems[0].SubItems[ListViewHelper.ColIp].Text, out ip)) { return; }
+            HostRecord record;
+            lock (_hostRecordLock)
+            {
+                if (!_hostRecords.TryGetValue(ip, out record)) { return; }
+            }
+            using (DeviceDetailsDialog dialog = new DeviceDetailsDialog(record))
+            {
+                dialog.ShowDialog(this);
+            }
         }
 
         // -------------------------------------------------------------------
@@ -646,6 +663,7 @@ namespace MQNetScan.Presentation.Pages
 
         /// <summary>当前选中的网卡（供 Tab 2 自检使用）。</summary>
         public AdapterInfo CurrentAdapter { get { return GetSelectedAdapter(); } }
+        public IList<AdapterInfo> ActiveAdapters { get { return _adapters.AsReadOnly(); } }
 
         public int CurrentProbeModeValue { get { return (int)_currentProbeMode; } }
 
@@ -1548,6 +1566,20 @@ namespace MQNetScan.Presentation.Pages
                 rec.Role = item.SubItems[ListViewHelper.ColRole].Text;
                 rec.Confidence = ReadConfidence(item.SubItems[ListViewHelper.ColConfidence].Text);
                 rec.Evidence = item.SubItems[ListViewHelper.ColEvidence].Text;
+                lock (_hostRecordLock)
+                {
+                    HostRecord original;
+                    if (_hostRecords.TryGetValue(ip, out original))
+                    {
+                        rec.DetectionSource = original.DetectionSource;
+                        rec.IsTopjianScale = original.IsTopjianScale;
+                        rec.ProtocolDetail = original.ProtocolDetail;
+                        rec.ProtocolResponseLength = original.ProtocolResponseLength;
+                        rec.DeviceModel = original.DeviceModel;
+                        rec.FirmwareVersion = original.FirmwareVersion;
+                        // SerialNumber 有意不进入普通报告的数据模型。
+                    }
+                }
 
                 hosts.Add(rec);
             }

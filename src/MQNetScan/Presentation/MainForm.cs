@@ -26,6 +26,7 @@ namespace MQNetScan.Presentation
             InitializeConfig();
             HookEvents();
             Shown += OnMainFormShown;
+            AppDomain.CurrentDomain.ProcessExit += OnProcessExit;
         }
 
         /// <summary>
@@ -64,6 +65,7 @@ namespace MQNetScan.Presentation
             settingsPage.BindSettings(_settings, _configPath);
             scanPage.Initialize(_settings.LastNetSegment, _settings, _configPath);
             toolsPage.Initialize(_settings, scanPage.CurrentAdapter);
+            lanTransferPage.BindAdapters(scanPage.ActiveAdapters, scanPage.CurrentAdapter == null ? 0 : scanPage.CurrentAdapter.IpAddress);
 
             // 首次运行（或 ini 被删除）：立即生成默认配置文件（PRD FR-4.3.2）
             if (!result.FileExisted)
@@ -186,6 +188,16 @@ namespace MQNetScan.Presentation
             }
 
             return false;
+        }
+
+        private void OnMainFormClosing(object sender, FormClosingEventArgs e)
+        {
+            lanTransferPage.Shutdown();
+        }
+
+        private void OnProcessExit(object sender, EventArgs e)
+        {
+            lanTransferPage.Shutdown();
         }
 
         private void OnMainTabChanged(object sender, EventArgs e)
