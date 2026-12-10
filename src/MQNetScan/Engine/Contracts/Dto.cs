@@ -21,6 +21,12 @@ namespace MQNetScan.Engine.Contracts
         private DeviceConfidence _confidence;
         private string _evidence;
         private string _detectionSource;
+        private string _deviceModel = "";
+        private string _firmwareVersion = "";
+        private string _serialNumber = "";
+        private string _protocolDetail = "";
+        private bool _isTopjianScale;
+        private int _protocolResponseLength;
         private Ping3Result _ping3;
         private bool _hasPing3;
         private bool _conflictFlag;
@@ -146,6 +152,17 @@ namespace MQNetScan.Engine.Contracts
             get { return _detectionSource; }
             set { _detectionSource = value == null ? "" : value; }
         }
+
+        public bool IsTopjianScale
+        {
+            get { return _isTopjianScale; }
+            set { _isTopjianScale = value; }
+        }
+        public string DeviceModel { get { return _deviceModel; } set { _deviceModel = value ?? ""; } }
+        public string FirmwareVersion { get { return _firmwareVersion; } set { _firmwareVersion = value ?? ""; } }
+        public string SerialNumber { get { return _serialNumber; } set { _serialNumber = value ?? ""; } }
+        public string ProtocolDetail { get { return _protocolDetail; } set { _protocolDetail = value ?? ""; } }
+        public int ProtocolResponseLength { get { return _protocolResponseLength; } set { _protocolResponseLength = value < 0 ? 0 : value; } }
 
         /// <summary>是否已做过深度测速。</summary>
         public bool HasPing3 { get { return _hasPing3; } }

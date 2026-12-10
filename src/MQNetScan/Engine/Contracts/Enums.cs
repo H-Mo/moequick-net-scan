@@ -73,7 +73,8 @@ namespace MQNetScan.Engine.Contracts
         public const int LocalServer = 10;      // 本地服务器（1433）
         public const int WindowsPc = 20;        // Windows 电脑（445/3389/135）
         public const int Printer = 30;          // 打印机（9100/515/631）
-        public const int Scale = 40;            // 电子秤（3001/4001/5001）
+        public const int TopjianScale = 39;     // 顶尖秤（ACLAS UDP）
+        public const int Scale = 40;            // 通用电子秤（3001/4001/5001）
         public const int Attendance = 60;       // 考勤机（4370）
         public const int AndroidDevice = 50;    // 安卓设备（5555）
         public const int NetworkDevice = 80;    // 网络设备（仅 80/443）
@@ -85,6 +86,7 @@ namespace MQNetScan.Engine.Contracts
         public const string RoleWindowsPc = "Windows 电脑";
         public const string RoleCashierPc = RoleWindowsPc; // 兼容旧代码
         public const string RolePrinter = "打印机";
+        public const string RoleTopjianScale = "顶尖秤";
         public const string RoleScale = "电子秤";
         public const string RoleAttendance = "考勤机";
         public const string RoleAndroidDevice = "安卓设备";
@@ -108,6 +110,7 @@ namespace MQNetScan.Engine.Contracts
             if (r == RoleLocalServer) { return LocalServer; }
             if (r == RoleWindowsPc) { return WindowsPc; }
             if (r == RolePrinter) { return Printer; }
+            if (r == RoleTopjianScale) { return TopjianScale; }
             if (r == RoleScale) { return Scale; }
             if (r == RoleAndroidDevice) { return AndroidDevice; }
             if (r == RoleAttendance) { return Attendance; }
@@ -141,6 +144,7 @@ namespace MQNetScan.Engine.Contracts
                 RoleLocalServer,
                 RoleWindowsPc,
                 RolePrinter,
+                RoleTopjianScale,
                 RoleScale,
                 RoleAndroidDevice,
                 RoleAttendance,

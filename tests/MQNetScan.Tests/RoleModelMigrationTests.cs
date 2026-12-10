@@ -156,11 +156,11 @@ namespace MQNetScan.Tests
         {
             Console.WriteLine();
             Console.WriteLine("[S13-7] 默认角色定义结构");
-            TestRunner.BeginCase("默认 6 类角色，每类端口集合完整");
+            TestRunner.BeginCase("默认 6 个端口规则角色，协议识别角色独立配置");
 
             List<RoleDefinition> roles = IniSchema.CreateDefaultRoles();
 
-            TestRunner.AssertEqual(6, roles.Count, "默认 6 个可证实角色");
+            TestRunner.AssertEqual(6, roles.Count, "默认 6 个用户可配置端口规则角色");
             TestRunner.AssertTrue(ContainsRole(roles, "本地服务器", "1433"), "本地服务器含 1433");
             TestRunner.AssertTrue(ContainsRole(roles, "Windows 电脑", "135,445,3389"), "Windows 电脑含 3 端口");
             TestRunner.AssertTrue(ContainsRole(roles, "打印机", "515,631,9100"), "打印机含 3 端口");

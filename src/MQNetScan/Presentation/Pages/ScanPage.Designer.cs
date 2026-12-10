@@ -42,6 +42,7 @@ namespace MQNetScan.Presentation.Pages
         private System.Windows.Forms.ToolStripMenuItem miOpenWeb;
         private System.Windows.Forms.ToolStripMenuItem miOpenRdp;
         private System.Windows.Forms.ToolStripSeparator miSep2;
+        private System.Windows.Forms.ToolStripMenuItem miDeviceDetails;
         private System.Windows.Forms.ToolStripMenuItem miSingleTest;
         private System.Windows.Forms.Button btnExport;
         private System.Windows.Forms.Button btnOpenReportFolder;
@@ -82,6 +83,7 @@ namespace MQNetScan.Presentation.Pages
             this.miOpenWeb = new System.Windows.Forms.ToolStripMenuItem();
             this.miOpenRdp = new System.Windows.Forms.ToolStripMenuItem();
             this.miSep2 = new System.Windows.Forms.ToolStripSeparator();
+            this.miDeviceDetails = new System.Windows.Forms.ToolStripMenuItem();
             this.miSingleTest = new System.Windows.Forms.ToolStripMenuItem();
             this.btnExport = new System.Windows.Forms.Button();
             this.btnOpenReportFolder = new System.Windows.Forms.Button();
@@ -336,6 +338,7 @@ namespace MQNetScan.Presentation.Pages
                 this.miOpenWeb,
                 this.miOpenRdp,
                 this.miSep2,
+                this.miDeviceDetails,
                 this.miSingleTest});
             this.menuHosts.Name = "menuHosts";
             this.menuHosts.Size = new System.Drawing.Size(200, 170);
@@ -375,6 +378,12 @@ namespace MQNetScan.Presentation.Pages
 
             // miSep2
             this.miSep2.Name = "miSep2";
+
+            // miDeviceDetails
+            this.miDeviceDetails.Enabled = false;
+            this.miDeviceDetails.Name = "miDeviceDetails";
+            this.miDeviceDetails.Text = "详细信息";
+            this.miDeviceDetails.Click += new System.EventHandler(this.OnDeviceDetailsClick);
 
             // miSingleTest
             this.miSingleTest.Name = "miSingleTest";

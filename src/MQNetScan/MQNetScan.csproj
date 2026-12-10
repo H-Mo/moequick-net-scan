@@ -68,6 +68,7 @@
     <Compile Include="Application\ToolsService.cs" />
     <Compile Include="Application\LocalMachineInfoService.cs" />
     <Compile Include="Application\UpdateService.cs" />
+    <Compile Include="Engine\AclasProbeService.cs" />
     <Compile Include="Engine\AddressQueue.cs" />
     <Compile Include="Engine\ArpProber.cs" />
     <Compile Include="Engine\CompositeProber.cs" />
@@ -110,6 +111,7 @@
     <Compile Include="Presentation\MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
+    <Compile Include="Presentation\Pages\DeviceDetailsDialog.cs" />
     <Compile Include="Presentation\Pages\LocalMachineInfoPage.cs">
       <SubType>UserControl</SubType>
     </Compile>

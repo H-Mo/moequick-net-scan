@@ -80,6 +80,7 @@
     <Compile Include="DeviceNameResolverTests.cs" />
     <Compile Include="LocalMachineInfoTests.cs" />
     <Compile Include="MacVendorTests.cs" />
+    <Compile Include="AclasProbeTests.cs" />
   </ItemGroup>
 
   <ItemGroup>

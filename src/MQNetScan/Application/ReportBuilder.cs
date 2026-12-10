@@ -343,6 +343,7 @@ namespace MQNetScan.Application
                 RolePriority.RoleLocalServer,
                 RolePriority.RoleCashierPc,
                 RolePriority.RolePrinter,
+                RolePriority.RoleTopjianScale,
                 RolePriority.RoleScale,
                 RolePriority.RoleAndroidPos,
                 RolePriority.RoleNetworkDevice
