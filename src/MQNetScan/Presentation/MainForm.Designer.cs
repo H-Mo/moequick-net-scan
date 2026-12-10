@@ -11,6 +11,7 @@ namespace MQNetScan.Presentation
         private System.Windows.Forms.TabPage tabScan;
         private System.Windows.Forms.TabPage tabLocalInfo;
         private System.Windows.Forms.TabPage tabTools;
+        private System.Windows.Forms.TabPage tabLanTransfer;
         private System.Windows.Forms.TabPage tabSettings;
         private MQNetScan.Presentation.Common.AlertBanner alertBanner;
         private System.Windows.Forms.StatusStrip statusStrip;
@@ -21,6 +22,7 @@ namespace MQNetScan.Presentation
         private MQNetScan.Presentation.Pages.ScanPage scanPage;
         private MQNetScan.Presentation.Pages.LocalMachineInfoPage localInfoPage;
         private MQNetScan.Presentation.Pages.ToolsPage toolsPage;
+        private MQNetScan.Presentation.Pages.LanTransferPage lanTransferPage;
         private MQNetScan.Presentation.Pages.SettingsPage settingsPage;
 
         /// <summary>
@@ -42,6 +44,7 @@ namespace MQNetScan.Presentation
             this.tabScan = new System.Windows.Forms.TabPage();
             this.tabLocalInfo = new System.Windows.Forms.TabPage();
             this.tabTools = new System.Windows.Forms.TabPage();
+            this.tabLanTransfer = new System.Windows.Forms.TabPage();
             this.tabSettings = new System.Windows.Forms.TabPage();
             this.alertBanner = new MQNetScan.Presentation.Common.AlertBanner();
             this.statusStrip = new System.Windows.Forms.StatusStrip();
@@ -50,6 +53,7 @@ namespace MQNetScan.Presentation
             this.lblNetInfo = new System.Windows.Forms.ToolStripStatusLabel();
             this.scanPage = new MQNetScan.Presentation.Pages.ScanPage();
             this.toolsPage = new MQNetScan.Presentation.Pages.ToolsPage();
+            this.lanTransferPage = new MQNetScan.Presentation.Pages.LanTransferPage();
             this.settingsPage = new MQNetScan.Presentation.Pages.SettingsPage();
             this.localInfoPage = new MQNetScan.Presentation.Pages.LocalMachineInfoPage();
             this.tabMain.SuspendLayout();
@@ -63,6 +67,7 @@ namespace MQNetScan.Presentation
             this.tabMain.Controls.Add(this.tabScan);
             this.tabMain.Controls.Add(this.tabLocalInfo);
             this.tabMain.Controls.Add(this.tabTools);
+            this.tabMain.Controls.Add(this.tabLanTransfer);
             this.tabMain.Controls.Add(this.tabSettings);
             this.tabMain.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabMain.Location = new System.Drawing.Point(0, 0);
@@ -123,13 +128,30 @@ namespace MQNetScan.Presentation
             this.toolsPage.Size = new System.Drawing.Size(886, 542);
             this.toolsPage.TabIndex = 0;
 
+            // tabLanTransfer
+            this.tabLanTransfer.Controls.Add(this.lanTransferPage);
+            this.tabLanTransfer.Location = new System.Drawing.Point(4, 22);
+            this.tabLanTransfer.Name = "tabLanTransfer";
+            this.tabLanTransfer.Padding = new System.Windows.Forms.Padding(3);
+            this.tabLanTransfer.Size = new System.Drawing.Size(892, 548);
+            this.tabLanTransfer.TabIndex = 3;
+            this.tabLanTransfer.Text = "局域网快传";
+            this.tabLanTransfer.UseVisualStyleBackColor = true;
+
+            // lanTransferPage
+            this.lanTransferPage.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lanTransferPage.Location = new System.Drawing.Point(3, 3);
+            this.lanTransferPage.Name = "lanTransferPage";
+            this.lanTransferPage.Size = new System.Drawing.Size(886, 542);
+            this.lanTransferPage.TabIndex = 0;
+
             // tabSettings
             this.tabSettings.Controls.Add(this.settingsPage);
             this.tabSettings.Location = new System.Drawing.Point(4, 22);
             this.tabSettings.Name = "tabSettings";
             this.tabSettings.Padding = new System.Windows.Forms.Padding(3);
             this.tabSettings.Size = new System.Drawing.Size(892, 548);
-            this.tabSettings.TabIndex = 3;
+            this.tabSettings.TabIndex = 4;
             this.tabSettings.Text = MQNetScan.Presentation.Common.UiText.TabSettings;
             this.tabSettings.UseVisualStyleBackColor = true;
 
@@ -183,6 +205,7 @@ namespace MQNetScan.Presentation
             this.Name = "MainForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = MQNetScan.Presentation.Common.UiText.AppTitle;
+            this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.OnMainFormClosing);
 
             this.tabMain.ResumeLayout(false);
             this.tabScan.ResumeLayout(false);

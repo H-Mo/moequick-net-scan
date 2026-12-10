@@ -92,6 +92,7 @@
     <Compile Include="Infrastructure\IniSchema.cs" />
     <Compile Include="Infrastructure\MacVendorLookup.cs" />
     <Compile Include="Infrastructure\NativeMethods.cs" />
+    <Compile Include="Infrastructure\LanFileServer.cs" />
     <Compile Include="Infrastructure\NetworkAdapterService.cs" />
     <Compile Include="Infrastructure\PortRule.cs" />
     <Compile Include="Infrastructure\RoleDefinition.cs" />
@@ -112,6 +113,7 @@
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
     <Compile Include="Presentation\Pages\DeviceDetailsDialog.cs" />
+    <Compile Include="Presentation\Pages\LanTransferPage.cs" />
     <Compile Include="Presentation\Pages\LocalMachineInfoPage.cs">
       <SubType>UserControl</SubType>
     </Compile>

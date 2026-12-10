@@ -663,6 +663,7 @@ namespace MQNetScan.Presentation.Pages
 
         /// <summary>当前选中的网卡（供 Tab 2 自检使用）。</summary>
         public AdapterInfo CurrentAdapter { get { return GetSelectedAdapter(); } }
+        public IList<AdapterInfo> ActiveAdapters { get { return _adapters.AsReadOnly(); } }
 
         public int CurrentProbeModeValue { get { return (int)_currentProbeMode; } }
 

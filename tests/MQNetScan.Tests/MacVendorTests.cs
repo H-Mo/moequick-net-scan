@@ -51,6 +51,9 @@ namespace MQNetScan.Tests
                 Type type = typeof(MainForm);
                 TabControl tabs = (TabControl)type.GetField("tabMain", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(form);
                 TabPage tools = (TabPage)type.GetField("tabTools", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(form);
+                bool foundShare = false;
+                foreach (TabPage tab in tabs.TabPages) { if (tab.Text == "局域网快传") foundShare = true; }
+                TestRunner.AssertTrue(foundShare, "主界面包含局域网快传 TAB");
                 // 调换顺序，确保不依赖任何固定位置。
                 tabs.TabPages.Remove(tools);
                 tabs.TabPages.Add(tools);
